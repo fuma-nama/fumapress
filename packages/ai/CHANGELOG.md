@@ -1,3 +1,15 @@
+## @fumapress/ai@2.0.2
+
+### Smaller install
+
+- The chat and MCP search with the built-in engine of Fumadocs, with the same results, so `flexsearch` and `lucide-react` are no longer installed.
+
+### AI chat
+
+- The chat loads its Markdown renderer with the first answer, instead of with every page.
+- The chat no longer throws where `localStorage` and `sessionStorage` are blocked.
+- Focus indicators of the chat stay visible in forced colors mode.
+
 ## @fumapress/ai@2.0.1
 
 ### Updated Fumadocs to 16.19.3
