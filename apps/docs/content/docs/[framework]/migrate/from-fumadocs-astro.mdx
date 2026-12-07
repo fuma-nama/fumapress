@@ -195,16 +195,7 @@ createPress(content).plugins({
 </Accordion>
 <Accordion title="Search">
 
-The default search is now FlexSearch. To keep Orama, turn FlexSearch off and add the Orama plugin:
-
-```tsx title="press.config.tsx"
-import { createPress, recommendedPreset } from "@fumapress/astro/config";
-import { oramaSearchPlugin } from "@fumapress/astro/plugins/orama-search";
-
-export const app = createPress(content).plugins(oramaSearchPlugin());
-
-export default app.config({ preset: recommendedPreset({ search: false }) });
-```
+Search keeps the built-in engine of Fumadocs. If you added `oramaSearchPlugin()`, remove it and pass its options to `recommendedPreset({ search })`.
 
 `SearchDialog` and `useSearch` of the `layout` module become one dialog in `ui.providerProps`. See [Custom Search Dialog](../search.mdx#custom-search-dialog).
 
@@ -271,7 +262,7 @@ import { takumiPlugin } from "@fumapress/astro/plugins/takumi";
 
 - `asyncapi`, `graphql` and `sanity` change the same way as `openapi`.
 - `flexsearch`, `llms.txt`, `orama-search` and `link-validation` change the same way as `takumi`, to `@fumapress/astro/plugins/*`.
-- Takumi, FlexSearch and llms.txt are [default plugins](../plugins/index.mdx#default-plugins). To pass them options, use `recommendedPreset()` instead of listing them.
+- Takumi, search and llms.txt are [default plugins](../plugins/index.mdx#default-plugins). To pass them options, use `recommendedPreset()` instead of listing them.
 
 A few are removed:
 

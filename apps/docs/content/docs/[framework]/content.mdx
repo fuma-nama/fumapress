@@ -52,7 +52,11 @@ full: true # use the full width
 Start the body at `##`, since `title` is the main heading.
 ```
 
-To resolve icon names, add the Lucide plugin of Fumadocs:
+To resolve icon names, install `lucide-react` and add the Lucide plugin of Fumadocs:
+
+```npm
+npm i lucide-react
+```
 
 ```tsx title="press.config.tsx"
 import { lucideIconsPlugin } from "fumadocs-core/source/plugins/lucide-icons"; // [!code ++]

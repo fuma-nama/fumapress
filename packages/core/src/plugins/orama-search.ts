@@ -20,7 +20,7 @@ export interface OramaSearchOptions<C extends AppShape = AppShape>
 }
 
 /**
- * Search with the built-in Orama engine.
+ * Search with the built-in engine of Fumadocs.
  *
  * A site with a server searches on it, others export the index for search in the browser. `render` chooses.
  */

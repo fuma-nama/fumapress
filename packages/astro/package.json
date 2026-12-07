@@ -50,8 +50,7 @@
   },
   "dependencies": {
     "@fumapress/core": "workspace:^",
-    "devalue": "^6.0.3",
-    "flexsearch": "^0.8.212"
+    "devalue": "^6.0.3"
   },
   "devDependencies": {
     "@astrojs/react": "^7.1.9",
@@ -61,8 +60,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.12",
-    "fumadocs-core": "^16.19.4",
-    "fumadocs-ui": "npm:@fumadocs/base-ui@^16.19.4",
+    "fumadocs-core": "^16.20.0",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@^16.20.0",
     "jsdom": "^31.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -78,6 +77,7 @@
     "@types/mdx": "*",
     "@types/react": "*",
     "astro": "^7.4.0",
+    "flexsearch": "*",
     "fumadocs-core": "^16.19.3",
     "fumadocs-ui": "^16.19.3",
     "react": "^19.2.0",
@@ -93,6 +93,9 @@
       "optional": true
     },
     "tailwindcss": {
+      "optional": true
+    },
+    "flexsearch": {
       "optional": true
     }
   },

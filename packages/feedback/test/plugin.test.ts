@@ -12,13 +12,8 @@ import { emailFeedbackPlugin } from "../src/email";
 import { githubFeedbackPlugin } from "../src/github";
 import { Feedback, FeedbackText } from "../src/components/feedback/client";
 
-const octokit = vi.hoisted(() => ({ getInstallationOctokit: vi.fn() }));
-vi.mock("octokit", () => ({
-  Octokit: class {},
-  App: class {
-    octokit = { request: async () => ({ data: { id: 1 } }) };
-    getInstallationOctokit = octokit.getInstallationOctokit;
-  },
+vi.mock("universal-github-app-jwt", () => ({
+  default: async ({ id }: { id: string }) => ({ token: `jwt-${id}` }),
 }));
 
 const repository = { id: "repo", discussionCategories: { nodes: [{ id: "cat", name: "Docs" }] } };
@@ -130,12 +125,20 @@ describe("feedbackPlugin", () => {
   });
 
   it("finds the discussion of a page in the storage repository", async () => {
-    const graphql = vi.fn(async (query: string) => {
-      if (query.includes("repository(")) return { repository };
-      if (query.includes("search(")) return { search: { nodes: [discussion] } };
-      return { addDiscussionComment: { comment: { url: "https://github.com/comment" } } };
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const { pathname } = new URL(input as string);
+      if (pathname === "/repos/acme/docs/installation") return Response.json({ id: 1 });
+      if (pathname === "/app/installations/1/access_tokens")
+        return Response.json({ token: "installation", expires_at: "2100-01-01T00:00:00Z" });
+
+      const { query } = JSON.parse(init!.body as string) as { query: string };
+      if (query.includes("repository(")) return Response.json({ data: { repository } });
+      if (query.includes("search("))
+        return Response.json({ data: { search: { nodes: [discussion] } } });
+      return Response.json({
+        data: { addDiscussionComment: { comment: { url: "https://github.com/comment" } } },
+      });
     });
-    octokit.getInstallationOctokit.mockResolvedValue({ graphql });
     const [route] = await apiRoutes(
       githubFeedbackPlugin({
         appId: "1",
@@ -152,9 +155,21 @@ describe("feedbackPlugin", () => {
       { params: {} },
     );
 
-    expect(graphql.mock.calls[1]?.[0]).toContain(
+    const calls = fetch.mock.calls.map(([url, init]) => [
+      url,
+      new Headers(init?.headers).get("authorization"),
+    ]);
+    expect(calls).toEqual([
+      ["https://api.github.com/repos/acme/docs/installation", "Bearer jwt-1"],
+      ["https://api.github.com/app/installations/1/access_tokens", "Bearer jwt-1"],
+      ["https://api.github.com/graphql", "Bearer installation"],
+      ["https://api.github.com/graphql", "Bearer installation"],
+      ["https://api.github.com/graphql", "Bearer installation"],
+    ]);
+    expect(JSON.parse(fetch.mock.calls[3]![1]!.body as string).query).toContain(
       String.raw`\"Feedback for /docs\" in:title repo:acme/docs author:@me`,
     );
     expect(await response.json()).toEqual({ githubUrl: "https://github.com/comment" });
+    fetch.mockRestore();
   });
 });

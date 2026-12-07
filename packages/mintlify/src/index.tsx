@@ -14,7 +14,6 @@ import { buildNavbarLinks, buildNavTitle } from "./features/navbar";
 import { notFoundView, type MintlifyViews } from "./features/not-found";
 import { createRedirectMatcher } from "./features/redirects";
 import { getMintlifyLanguages, mintlifyLanguageOf } from "./i18n";
-import { loadMintlifyIcons } from "./icons";
 import {
   buildPageTreeFromNavigation,
   createPageIndex,
@@ -115,12 +114,12 @@ export function mintlifyPlugin<C extends AppShape = AppShape>(
       if (enabled("redirects") && docs.redirects?.length)
         redirect = createRedirectMatcher(docs.redirects);
     },
-    async layoutProps({ lang }) {
+    layoutProps({ lang }) {
       const strict = enabled("appearance") && docs.appearance?.strict;
       if (!enabled("navbar")) return strict ? { themeSwitch: { enabled: false } } : undefined;
 
       const { title, url } = buildNavTitle(docs);
-      const links = await buildNavbarLinks(languageNav(this, lang)?.navbar ?? docs.navbar);
+      const links = buildNavbarLinks(languageNav(this, lang)?.navbar ?? docs.navbar);
 
       return {
         links,
@@ -148,10 +147,9 @@ export function mintlifyPlugin<C extends AppShape = AppShape>(
       const view = notFoundView(this, docs.errors);
       if (view) createView(view);
     },
-    async configureLoader() {
+    configureLoader() {
       if (!enabled("navigation")) return;
 
-      await loadMintlifyIcons(docs.navigation);
       const i18n = this.i18nConfig;
       const navigation: LoaderPlugin = {
         name: "fumapress:mintlify",
