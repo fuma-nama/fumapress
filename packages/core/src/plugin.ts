@@ -9,7 +9,7 @@ import type { SitemapOptions } from "./plugins/sitemap";
 import type { RobotsOptions } from "./plugins/robots";
 import type { LLMsOptions } from "./plugins/llms.txt";
 import type { RSSOptions } from "./plugins/rss";
-import type { FlexsearchOptions } from "./plugins/flexsearch";
+import type { OramaSearchOptions } from "./plugins/orama-search";
 import type { TakumiOptions } from "./plugins/takumi";
 
 export type Awaitable<T> = T | Promise<T>;
@@ -234,7 +234,7 @@ export interface RecommendedPresetOptions<C extends AppShape = AppShape> {
   robots?: RobotsOptions | false;
   llms?: LLMsOptions<C> | false;
   rss?: RSSOptions<C> | false;
-  search?: FlexsearchOptions<C> | false;
+  search?: OramaSearchOptions<C> | false;
   ogImage?: TakumiOptions<C> | false;
 }
 
@@ -260,7 +260,7 @@ export function recommendedPreset<C extends AppShape = AppShape>(
     out.push(async () => (await import("./plugins/llms.txt")).llmsPlugin<C>(llms));
   if (rss !== false) out.push(async () => (await import("./plugins/rss")).rssPlugin<C>(rss));
   if (search !== false)
-    out.push(async () => (await import("./plugins/flexsearch")).flexsearchPlugin<C>(search));
+    out.push(async () => (await import("./plugins/orama-search")).oramaSearchPlugin<C>(search));
   if (ogImage !== false)
     out.push(async () => (await import("./plugins/takumi")).takumiPlugin<C>(ogImage));
   return out;

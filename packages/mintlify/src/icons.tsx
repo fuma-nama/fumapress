@@ -1,5 +1,5 @@
-import { dynamicIconImports } from "lucide-react/dynamic";
-import type { ComponentType, ReactNode } from "react";
+import { icons as lucide } from "@iconify-json/lucide";
+import type { ReactNode, SVGProps } from "react";
 import type { MintlifyIcon } from "./schema";
 
 /**
@@ -11,11 +11,6 @@ import type { MintlifyIcon } from "./schema";
  * translation table for common names). Unknown names are skipped with a
  * warning.
  */
-
-interface IconProps {
-  className?: string;
-  [key: string]: unknown;
-}
 
 /** common Font Awesome / Tabler names -> Lucide equivalents */
 const ICON_ALIASES: Record<string, string> = {
@@ -164,10 +159,6 @@ const ICON_ALIASES: Record<string, string> = {
   "globe-pointer": "globe",
 };
 
-type LucideModule = { default: ComponentType<IconProps> };
-
-/** by Lucide name, filled by {@link loadMintlifyIcons} */
-const loaded = new Map<string, ComponentType<IconProps>>();
 const warned = new Set<string>();
 
 function normalizeIconName(name: string): string {
@@ -183,11 +174,16 @@ export function iconNameOf(icon: MintlifyIcon | undefined): string | undefined {
   if (icon && typeof icon === "object" && "name" in icon) return icon.name;
 }
 
-function lucideNameOf(name: string): keyof typeof dynamicIconImports | undefined {
+// the Iconify set of Lucide has no transforms on its aliases, an alias only names its parent
+function lucideIcon(name: string) {
+  return lucide.icons[name] ?? lucide.icons[lucide.aliases?.[name]?.parent ?? ""];
+}
+
+/** the SVG body of a Lucide icon */
+export function lucideBodyOf(name: string): string | undefined {
   const normalized = normalizeIconName(name);
-  const lucideName = normalized in dynamicIconImports ? normalized : ICON_ALIASES[normalized];
-  if (lucideName && lucideName in dynamicIconImports)
-    return lucideName as keyof typeof dynamicIconImports;
+  const icon = lucideIcon(normalized) ?? lucideIcon(ICON_ALIASES[normalized] ?? "");
+  if (icon) return icon.body;
 
   if (!warned.has(normalized)) {
     warned.add(normalized);
@@ -197,44 +193,22 @@ function lucideNameOf(name: string): keyof typeof dynamicIconImports | undefined
   }
 }
 
-export async function resolveIconComponent(
-  name: string,
-): Promise<ComponentType<IconProps> | undefined> {
-  const lucideName = lucideNameOf(name);
-  if (!lucideName) return;
-
-  let icon = loaded.get(lucideName);
-  if (!icon) {
-    icon = ((await dynamicIconImports[lucideName]()) as LucideModule).default;
-    loaded.set(lucideName, icon);
-  }
-  return icon;
-}
-
-/** load the icon of every `icon` property in a part of docs.json, page trees are built synchronously */
-export async function loadMintlifyIcons(value: unknown): Promise<void> {
-  const names = new Set<string>();
-  function walk(value: unknown) {
-    if (typeof value !== "object" || value === null) return;
-    if (Array.isArray(value)) {
-      for (const item of value) walk(item);
-      return;
-    }
-    for (const [key, item] of Object.entries(value)) {
-      const name = key === "icon" ? iconNameOf(item as MintlifyIcon) : undefined;
-      if (name) names.add(name);
-      else walk(item);
-    }
-  }
-
-  walk(value);
-  await Promise.all(Array.from(names, resolveIconComponent));
-}
-
-/** an icon loaded by {@link loadMintlifyIcons} */
-export function renderMintlifyIcon(icon: MintlifyIcon | undefined, props?: IconProps): ReactNode {
+export function renderMintlifyIcon(
+  icon: MintlifyIcon | undefined,
+  props?: SVGProps<SVGSVGElement>,
+): ReactNode {
   const name = iconNameOf(icon);
-  const lucideName = name && lucideNameOf(name);
-  const Icon = lucideName && loaded.get(lucideName);
-  if (Icon) return <Icon {...props} />;
+  const body = name && lucideBodyOf(name);
+  if (body)
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden
+        {...props}
+        dangerouslySetInnerHTML={{ __html: body }}
+      />
+    );
 }

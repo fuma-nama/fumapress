@@ -24,6 +24,8 @@ npm i vite@latest -D
 
 Fumapress 2 needs the Base UI build of Fumadocs UI, which the third line installs as `fumadocs-ui`. Coming from the Radix UI build, your own code only changes where it passes Radix props like `asChild` to Fumadocs UI components.
 
+Fumadocs MDX 16 has its own [upgrade guide](https://fumadocs.dev/blog/mdx-v16).
+
 Fumapress 2 installs `@fumapress/core`, and some plugins moved to `@fumapress/*`, like `@fumapress/blog`. If your package manager holds back new releases, like with the `minimumReleaseAge` setting of pnpm, exclude `@fumapress/*` from it.
 
 If your `package.json` lists `react-server-dom-webpack`, uninstall it. A copy that you list replaces the one that matches the React version of Fumapress.
@@ -291,7 +293,7 @@ createPress(content).config({
 });
 ```
 
-To replace a default plugin, like FlexSearch with Orama, set it to `false` and list yours. See [Default Plugins](../plugins/index.mdx#default-plugins).
+To replace a default plugin, set it to `false` and list yours. See [Default Plugins](../plugins/index.mdx#default-plugins).
 
 `preset: false` becomes `preset: []`. Delete `preset: "recommended"`, since it is the default.
 
@@ -308,7 +310,7 @@ createPress(content).config({
 
 The exported search index is now at `/api/search.json`. On a dynamic source, search still runs at `/api/search`.
 
-The options of FlexSearch go to `recommendedPreset({ search })`. To keep Orama, set `search: false` and list `oramaSearchPlugin()`. See [Search Engines](../search.mdx#search-engines).
+Search now uses the built-in engine of Fumadocs, whose options go to `recommendedPreset({ search })`. If you listed `oramaSearchPlugin()`, remove it and pass its options there. To keep FlexSearch, see [FlexSearch](../search.mdx#flexsearch).
 
 A site deployed with a server used to search on the server. Now static sources send the index to the browser. On a large site, keep search on the server with [Server-Side Search](../search.mdx#server-side-search).
 

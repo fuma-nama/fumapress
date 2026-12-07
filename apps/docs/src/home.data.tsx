@@ -8,11 +8,11 @@ export const commands = {
 
 export const plugins = [
   {
-    id: "flexsearch",
-    name: "FlexSearch",
-    description: <>Built-in full-text search, on your server or in the browser.</>,
-    keywords: ["search", "flexsearch"],
-    docsHref: "/docs/search#search-engines",
+    id: "orama-search",
+    name: "Search",
+    description: "Built-in full-text search powered by ZBSearch, on your server or in the browser.",
+    keywords: ["search", "orama", "zbsearch"],
+    docsHref: "/docs/search",
     usage: `import { createPress, recommendedPreset } from "fumapress";
 
 export default createPress({
@@ -22,18 +22,18 @@ export default createPress({
 });`,
   },
   {
-    id: "orama-search",
-    name: "Orama Search",
-    description: "Full-text search powered by ZBSearch with the same search dialog UX.",
-    keywords: ["search", "orama", "zbsearch"],
-    docsHref: "/docs/search#search-engines",
+    id: "flexsearch",
+    name: "FlexSearch",
+    description: "Search with FlexSearch in place of the built-in engine.",
+    keywords: ["search", "flexsearch"],
+    docsHref: "/docs/search#flexsearch",
     usage: `import { createPress, recommendedPreset } from "fumapress";
-import { oramaSearchPlugin } from "fumapress/plugins/orama-search";
+import { flexsearchPlugin } from "fumapress/plugins/flexsearch";
 
 export default createPress({
   // ...
 })
-  .plugins(oramaSearchPlugin())
+  .plugins(flexsearchPlugin())
   .config({ preset: recommendedPreset({ search: false }) });`,
   },
   {
@@ -65,14 +65,8 @@ export default createPress({
 import { blogPlugin } from "@fumapress/blog";
 import { defineDocs } from "fumadocs-mdx/macro";
 
-const docs = defineDocs({
-  dir: "content/docs",
-  docs: { async: true },
-});
-const blog = defineDocs({
-  dir: "content/blog",
-  docs: { async: true },
-});
+const docs = defineDocs({ dir: "content/docs" });
+const blog = defineDocs({ dir: "content/blog" });
 
 export default createPress({
   docs: docs.toFumadocsSource(),
@@ -240,14 +234,8 @@ export default createPress({
 import { changelogPlugin } from "@fumapress/tegami";
 import { defineDocs } from "fumadocs-mdx/macro";
 
-const docs = defineDocs({
-  dir: "content/docs",
-  docs: { async: true },
-});
-const changelog = defineDocs({
-  dir: "content/changelog",
-  docs: { async: true },
-});
+const docs = defineDocs({ dir: "content/docs" });
+const changelog = defineDocs({ dir: "content/changelog" });
 
 export default createPress({
   docs: docs.toFumadocsSource(),

@@ -21,9 +21,7 @@ const docs = defineDocs({
   dir: "content/docs",
   docs: {
     schema: pageSchema,
-    async: true,
     lastModified: true,
-    postprocess: { includeProcessedMarkdown: true },
   },
   meta: { schema: metaSchema },
 });
@@ -32,9 +30,7 @@ const blog = defineDocs({
   dir: "content/blog",
   docs: {
     schema: blogPageSchema,
-    async: true,
     lastModified: true,
-    postprocess: { includeProcessedMarkdown: true },
   },
   meta: { schema: blogMetaSchema },
 });
@@ -43,9 +39,7 @@ const changelog = defineDocs({
   dir: "content/changelog",
   docs: {
     schema: changelogPageSchema,
-    async: true,
     lastModified: true,
-    postprocess: { includeProcessedMarkdown: true },
   },
   meta: { schema: changelogMetaSchema },
 });

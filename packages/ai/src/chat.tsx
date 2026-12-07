@@ -12,7 +12,6 @@ import {
 import type { AppShape, Awaitable, Plugin } from "@fumapress/core";
 import { createSearch, type PageDocument, type SearchOptions } from "./search";
 import z from "zod";
-import type { MergedDocumentSearchResults } from "flexsearch";
 import { aiTranslations } from "./i18n";
 
 /** what the UI sends: other roles and parts are the server's, a `file` part makes it download the URL */
@@ -149,5 +148,5 @@ export type SearchTool = Tool<
     query: string;
     limit: number;
   },
-  MergedDocumentSearchResults<PageDocument>
+  { id: string; doc: PageDocument }[]
 >;

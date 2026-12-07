@@ -5,7 +5,6 @@ import {
   getNavigablePages,
   resolveNavigationContainer,
 } from "@/navigation";
-import { loadMintlifyIcons } from "@/icons";
 import { minimalDocs, multilingualDocs } from "./fixtures/docs";
 import { page, sampleRoot } from "./fixtures/page-tree";
 
@@ -81,8 +80,7 @@ describe("buildPageTreeFromNavigation", () => {
     ]);
   });
 
-  it("builds nested groups and skips hidden entries", async () => {
-    await loadMintlifyIcons({ icon: "book" });
+  it("builds nested groups and skips hidden entries", () => {
     const pageIndex = createPageIndex(sampleRoot);
     const tree = buildPageTreeFromNavigation(
       {
@@ -109,7 +107,6 @@ describe("buildPageTreeFromNavigation", () => {
       name: "Guides",
       defaultOpen: true,
     });
-    // icons resolve to rendered Lucide components
     expect(tree[0]?.type === "folder" && tree[0].icon).toBeTruthy();
     expect(tree[0]?.type === "folder" && tree[0].children[0]).toMatchObject({
       type: "page",

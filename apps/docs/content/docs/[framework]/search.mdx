@@ -3,88 +3,32 @@ title: Search
 description: Set up the search dialog of your site.
 ---
 
-Search works without setup, with FlexSearch. Where it runs follows your content source:
+Search works without setup, with the [built-in search](https://fumadocs.dev/docs/headless/search/orama) of Fumadocs. Where it runs follows your content source:
 
 | Content source                                       | Search runs                                            |
 | ---------------------------------------------------- | ------------------------------------------------------ |
 | Static, like MDX files                               | In the browser, on an index that the build exports     |
 | Dynamic, like [Notion](./content-sources/notion.mdx) | On your server, since the pages change after the build |
 
-## Search Engines
-
-FlexSearch is the default, and `search` of `recommendedPreset()` takes its options, like in [Customization](#customization). To use another engine, set `search: false` and add the plugin of the engine. Without one, the site has no search:
-
-<show when={props.framework === "waku"}>
-
-```tsx tab="Orama" title="press.config.tsx"
-import { createPress, recommendedPreset } from "fumapress";
-import { oramaSearchPlugin } from "fumapress/plugins/orama-search";
-
-export const app = createPress(content).plugins(oramaSearchPlugin());
-
-export default app.config({
-  preset: recommendedPreset({ search: false }),
-});
-```
-
-```tsx tab="None" title="press.config.tsx"
-import { createPress, recommendedPreset } from "fumapress";
-
-createPress(content).config({
-  preset: recommendedPreset({ search: false }),
-});
-```
-
-</show>
-
-<show when={props.framework === "astro"}>
-
-```tsx tab="Orama" title="press.config.tsx"
-import { createPress, recommendedPreset } from "@fumapress/astro/config";
-import { oramaSearchPlugin } from "@fumapress/astro/plugins/orama-search";
-
-export const app = createPress(content).plugins(oramaSearchPlugin());
-
-export default app.config({
-  preset: recommendedPreset({ search: false }),
-});
-```
-
-```tsx tab="None" title="press.config.tsx"
-import { createPress, recommendedPreset } from "@fumapress/astro/config";
-
-createPress(content).config({
-  preset: recommendedPreset({ search: false }),
-});
-```
-
-</show>
-
-An engine like Algolia is a separate plugin. See [Custom Search Engine](./plugins/authoring/index.mdx#custom-search-engine).
-
 ## Customization
 
-These options work with both FlexSearch and Orama.
+`search` of `recommendedPreset()` takes the options of the built-in engine.
 
 ### Server-Side Search
 
 On a large site, the index is a big download for every reader. To keep the index on the server, set the `render` option of the search plugin. The site then [needs a server](./deployment.mdx#what-needs-a-server).
 
-```tsx tab="FlexSearch" title="press.config.tsx"
+```tsx title="press.config.tsx"
 createPress(content).config({
   preset: recommendedPreset({ search: { render: "dynamic" } }),
 });
-```
-
-```tsx tab="Orama" title="press.config.tsx"
-oramaSearchPlugin({ render: "dynamic" });
 ```
 
 ### Search Index
 
 The index contains the headings and text of each page, from your content source. Pages without headings and text are searched by title.
 
-Both plugins take `buildIndex` to change the fields. The result must include `structuredData`, the headings and text. This example adds a `tag` to each page, so that a [dialog](#custom-search-dialog) can filter by it:
+`buildIndex` changes the fields. The result must include `structuredData`, the headings and text. This example adds a `tag` to each page, so that a [dialog](#custom-search-dialog) can filter by it:
 
 ```tsx title="press.config.tsx"
 recommendedPreset({
@@ -113,10 +57,7 @@ Compose a dialog from the parts of Fumadocs UI and a [search hook](https://fumad
 
 ```tsx tab="src/search.tsx"
 "use client";
-import {
-  useFlexsearchStatic,
-  type FlexsearchStaticOptions,
-} from "fumadocs-core/search/client/flexsearch-static";
+import { useStaticSearch, type StaticOptions } from "fumadocs-core/search/client/orama-static";
 import {
   SearchDialog as Dialog,
   SearchDialogContent,
@@ -127,11 +68,11 @@ import {
   type SharedProps,
 } from "fumadocs-ui/components/dialog/search";
 
-type Props = SharedProps & FlexsearchStaticOptions;
+type Props = SharedProps & StaticOptions;
 
 export function SearchDialog({ from, locale, ...props }: Props) {
   return (
-    <Dialog {...props} {...useFlexsearchStatic({ from, locale, tag: "guides" })}>
+    <Dialog {...props} {...useStaticSearch({ from, locale, tag: "guides" })}>
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>
@@ -166,4 +107,52 @@ export function SearchDialog({ api, locale, ...props }: Props) {
     </Dialog>
   );
 }
+```
+
+## Search Engines
+
+To use another engine, set `search: false` and add the plugin of the engine. Without one, the site has no search. An engine like Algolia is a separate plugin. See [Custom Search Engine](./plugins/authoring/index.mdx#custom-search-engine).
+
+### FlexSearch
+
+Install FlexSearch, then replace the built-in engine with its plugin:
+
+```npm
+npm i flexsearch
+```
+
+<show when={props.framework === "waku"}>
+
+```tsx title="press.config.tsx"
+import { createPress, recommendedPreset } from "fumapress";
+import { flexsearchPlugin } from "fumapress/plugins/flexsearch";
+
+export const app = createPress(content).plugins(flexsearchPlugin());
+
+export default app.config({
+  preset: recommendedPreset({ search: false }),
+});
+```
+
+</show>
+
+<show when={props.framework === "astro"}>
+
+```tsx title="press.config.tsx"
+import { createPress, recommendedPreset } from "@fumapress/astro/config";
+import { flexsearchPlugin } from "@fumapress/astro/plugins/flexsearch";
+
+export const app = createPress(content).plugins(flexsearchPlugin());
+
+export default app.config({
+  preset: recommendedPreset({ search: false }),
+});
+```
+
+</show>
+
+`flexsearchPlugin()` also takes `render` and `buildIndex`. A [custom dialog](#custom-search-dialog) for its exported index uses the FlexSearch hook:
+
+```tsx title="src/search.tsx"
+import { useFlexsearchStatic } from "fumadocs-core/search/client/flexsearch-static";
 ```

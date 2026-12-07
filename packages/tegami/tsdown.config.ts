@@ -1,10 +1,12 @@
 import { defineConfig } from "tsdown";
 import path from "node:path";
 import { compilePresetCss } from "../shared/compile-preset-css.ts";
+import { vendorPlugin } from "../shared/vendor-plugin.ts";
 
 export default defineConfig({
   target: "es2023",
   format: "esm",
+  plugins: [vendorPlugin()],
   entry: ["src/index.ts", "src/tegami.ts", "src/schema.ts"],
   dts: {
     sourcemap: false,
@@ -16,7 +18,7 @@ export default defineConfig({
     },
   },
   deps: {
-    onlyBundle: [],
+    onlyBundle: ["lucide-react"],
   },
   onSuccess: () =>
     compilePresetCss({ base: path.resolve("src"), pattern: "components/**/*.{ts,tsx}" }),

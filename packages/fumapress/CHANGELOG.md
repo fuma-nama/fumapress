@@ -1,3 +1,27 @@
+## fumapress@2.1.0
+
+### Refactored the default search
+
+- `recommendedPreset()` searches with the built-in engine of Fumadocs instead of FlexSearch. Its static index is smaller and loads faster.
+- `search` of `recommendedPreset()` takes the options of `oramaSearchPlugin()`. FlexSearch options like `localeMap` go to `flexsearchPlugin()`.
+- A site that sets `search: false` to list `oramaSearchPlugin()` can remove both.
+- `flexsearch` is no longer installed. To keep FlexSearch, install `flexsearch`, set `search: false` and add `flexsearchPlugin()`.
+- A custom dialog for the default static index uses `useStaticSearch` from `fumadocs-core/search/client/orama-static` instead of `useFlexsearchStatic`.
+
+### Bundled icons
+
+- `fumapress` no longer installs `lucide-react`. Install it if your site imports it, for example through `lucideIconsPlugin()`.
+- `@fumapress/blog`, `@fumapress/tegami` and `@fumapress/feedback` ship the icons they use.
+
+### Updated to Fumadocs MDX 16
+
+- `fumapress` needs Fumadocs MDX 16 and Fumadocs 16.20.0 or later. See the [Fumadocs MDX 16 upgrade guide](https://fumadocs.dev/blog/mdx-v16).
+- `@fumapress/astro` needs `@fumadocs/astro` 0.4.
+- Collections no longer need `async: true` or `postprocess: { includeProcessedMarkdown: true }`, since both are now the default.
+- `press()` of `@fumapress/astro` no longer needs `includeProcessedMarkdown: true`, since processed Markdown is now the default there too.
+- New projects leave these options out.
+- pnpm projects no longer need `allowBuilds: { esbuild: false }` in `pnpm-workspace.yaml`, and new projects don't create the file.
+
 ## fumapress@2.0.3
 
 ### Updated Fumadocs to 16.19.3

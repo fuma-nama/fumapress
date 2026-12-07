@@ -68,12 +68,8 @@ import { defineDocs } from "fumadocs-mdx/macro";
 const docs = defineDocs({
   dir: "content",
   docs: {
-    async: true,
     schema: pageSchema,
     lastModified: true,
-    postprocess: {
-      includeProcessedMarkdown: true,
-    },
   },
   meta: {
     schema: metaSchema,
@@ -136,7 +132,6 @@ export default defineConfig({
     press({
       collections: { docs: { dir: "content" } },
       lastModified: true,
-      includeProcessedMarkdown: true,
     }),
   ],
   vite: {

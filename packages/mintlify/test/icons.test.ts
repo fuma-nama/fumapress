@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { resolveIconComponent } from "@/icons";
+import { lucideBodyOf } from "@/icons";
 
-describe("resolveIconComponent", () => {
-  it("resolves lucide icon names", async () => {
-    expect(await resolveIconComponent("book")).toBeTypeOf("object");
+describe("lucideBodyOf", () => {
+  it("resolves lucide icon names", () => {
+    expect(lucideBodyOf("book")).toContain("<path");
   });
 
-  it("translates common Font Awesome names", async () => {
-    expect(await resolveIconComponent("magnifying-glass")).toBeTypeOf("object");
+  it("resolves lucide aliases", () => {
+    expect(lucideBodyOf("home")).toBe(lucideBodyOf("house"));
   });
 
-  it("returns undefined for unknown names", async () => {
-    expect(await resolveIconComponent("this-icon-does-not-exist")).toBeUndefined();
+  it("translates common Font Awesome names", () => {
+    expect(lucideBodyOf("magnifying-glass")).toBe(lucideBodyOf("search"));
+  });
+
+  it("returns undefined for unknown names", () => {
+    expect(lucideBodyOf("this-icon-does-not-exist")).toBeUndefined();
   });
 });

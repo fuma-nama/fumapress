@@ -51,7 +51,7 @@ A site has these plugins by default. Each one has a key in `recommendedPreset()`
 | [RSS](./seo.mdx#rss)                             | `rss`     |
 | [Open Graph images](./seo.mdx#open-graph-images) | `ogImage` |
 | [llms.txt](./ai.mdx#llmstxt)                     | `llms`    |
-| [Search](../search.mdx) with FlexSearch          | `search`  |
+| [Search](../search.mdx)                          | `search`  |
 
 <show when={props.framework === "waku"}>
 
@@ -95,15 +95,15 @@ createPress(content).config({
 
 ### Replacing a Default Plugin
 
-Set the default plugin to `false`, then list your own. This site uses Orama for search:
+Set the default plugin to `false`, then list your own. This example replaces the built-in search with [FlexSearch](../search.mdx#flexsearch), which needs the `flexsearch` package:
 
 <show when={props.framework === "waku"}>
 
 ```tsx title="press.config.tsx"
 import { createPress, recommendedPreset } from "fumapress";
-import { oramaSearchPlugin } from "fumapress/plugins/orama-search";
+import { flexsearchPlugin } from "fumapress/plugins/flexsearch";
 
-export const app = createPress(content).plugins(oramaSearchPlugin());
+export const app = createPress(content).plugins(flexsearchPlugin());
 
 export default app.config({
   preset: recommendedPreset({ search: false }),
@@ -116,9 +116,9 @@ export default app.config({
 
 ```tsx title="press.config.tsx"
 import { createPress, recommendedPreset } from "@fumapress/astro/config";
-import { oramaSearchPlugin } from "@fumapress/astro/plugins/orama-search";
+import { flexsearchPlugin } from "@fumapress/astro/plugins/flexsearch";
 
-export const app = createPress(content).plugins(oramaSearchPlugin());
+export const app = createPress(content).plugins(flexsearchPlugin());
 
 export default app.config({
   preset: recommendedPreset({ search: false }),

@@ -1,6 +1,6 @@
 import type { LinkItemType } from "fumadocs-ui/layouts/shared";
 import type { ReactNode } from "react";
-import { loadMintlifyIcons, renderMintlifyIcon } from "../icons";
+import { renderMintlifyIcon } from "../icons";
 import type { MintlifyDocsJson, MintlifyNavbar, MintlifyNavbarLink } from "../schema";
 import { renderSocialIcon } from "./socials";
 
@@ -17,12 +17,9 @@ function navbarLinkIcon(link: MintlifyNavbarLink): ReactNode {
 }
 
 /** map `navbar` links & primary CTA in docs.json to Fumadocs link items */
-export async function buildNavbarLinks(
-  navbar: MintlifyNavbar | undefined,
-): Promise<LinkItemType[]> {
+export function buildNavbarLinks(navbar: MintlifyNavbar | undefined): LinkItemType[] {
   const links: LinkItemType[] = [];
 
-  await loadMintlifyIcons(navbar?.links);
   for (const link of navbar?.links ?? []) {
     const icon = navbarLinkIcon(link);
     const label = navbarLinkLabel(link);

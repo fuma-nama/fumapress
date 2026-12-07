@@ -38,12 +38,8 @@ import { defineDocs } from "fumadocs-mdx/macro";
 const docs = defineDocs({
   dir: "content",
   docs: {
-    async: true,
     schema: pageSchema,
     lastModified: true,
-    postprocess: {
-      includeProcessedMarkdown: true,
-    },
   },
   meta: {
     schema: metaSchema,
@@ -52,11 +48,6 @@ const docs = defineDocs({
 
 export default createPress(docs.toFumadocsSource());
 ```
-
-<Callout type="warn" title="Keep processed Markdown">
-  Turn on `includeProcessedMarkdown`. The [llms.txt plugin](../plugins/ai.mdx#llmstxt) is on by
-  default, and reads the text of pages from the processed Markdown.
-</Callout>
 
 ## Frontmatter
 

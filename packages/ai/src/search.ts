@@ -1,7 +1,7 @@
-import { Document, type DocumentData } from "flexsearch";
+import { initSimpleSearch } from "fumadocs-core/search/server";
 import type { AppShape, Awaitable, Context } from "@fumapress/core";
 
-export interface PageDocument extends DocumentData {
+export interface PageDocument {
   url: string;
   title: string;
   description: string;
@@ -35,44 +35,32 @@ export function createSearch<C extends AppShape>(options: SearchOptions<C>, ctx:
   const searchServers = new WeakMap<ContextLoaderOutput, ReturnType<typeof createSearchServer>>();
 
   async function createSearchServer(source: ContextLoaderOutput) {
-    const search = new Document<PageDocument>({
-      document: {
-        id: "url",
-        index: ["title", "description", "content"],
-        tag: ["locale"],
-        store: true,
-      },
-    });
-
-    const docs = await Promise.all(source.getPages().map(toIndex));
-
-    for (const doc of docs) {
-      if (doc) search.add(doc);
+    const docs = new Map<string, PageDocument>();
+    for (const doc of await Promise.all(source.getPages().map(toIndex))) {
+      if (doc) docs.set(doc.url, doc);
     }
 
-    return search;
+    return {
+      docs,
+      server: initSimpleSearch({ indexes: Array.from(docs.values()), localeFilter: true }),
+    };
   }
 
   async function execute(query: string, limit: number, locale?: string | null) {
     const source = await getLoader();
-    let server = searchServers.get(source);
-    if (!server) {
-      server = createSearchServer(source);
-      searchServers.set(source, server);
+    let search = searchServers.get(source);
+    if (!search) {
+      search = createSearchServer(source);
+      searchServers.set(source, search);
     }
 
-    return await (
-      await server
-    ).searchAsync(query, {
-      limit,
-      merge: true,
-      enrich: true,
-      tag: locale
-        ? {
-            locale,
-          }
-        : undefined,
-    });
+    const { docs, server } = await search;
+    const out: { id: string; doc: PageDocument }[] = [];
+    for (const { url } of await server.search(query, { limit, locale })) {
+      const doc = docs.get(url);
+      if (doc) out.push({ id: url, doc });
+    }
+    return out;
   }
 
   return { execute, pageToIndex: toIndex };

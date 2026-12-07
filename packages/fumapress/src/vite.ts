@@ -357,7 +357,7 @@ import mdxPlugin from 'fumadocs-mdx/press';
 export default [mdxPlugin({ components })];`;
         if (await this.resolve("fumadocs-mdx"))
           throw new Error(
-            "[Fumapress] Fumapress renders MDX with `fumadocs-mdx/press`: update `fumadocs-mdx` to 15.5.0 or later.",
+            "[Fumapress] Fumapress renders MDX with `fumadocs-mdx/press`: update `fumadocs-mdx` to 16.0.0 or later.",
           );
         return "export default [];";
       }

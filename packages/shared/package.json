@@ -5,6 +5,7 @@
   "devDependencies": {
     "@tailwindcss/oxide": "^4.3.5",
     "@types/node": "^26.6.6",
-    "fuma-translate": "^1.0.2"
+    "fuma-translate": "^1.0.2",
+    "tsdown": "0.23.7"
   }
 }

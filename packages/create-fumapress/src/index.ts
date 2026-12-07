@@ -132,7 +132,7 @@ async function create(directory: string | undefined, options: CliOptions) {
   const name = toPackageName(path.basename(root));
 
   await assertCanInitialize(root, Boolean(options.force));
-  await writeProject(root, framework, name, packageManager);
+  await writeProject(root, framework, name);
 
   log.success(`Created ${path.relative(process.cwd(), root) || "."}`);
 
@@ -237,14 +237,9 @@ async function assertCanInitialize(root: string, force: boolean) {
   }
 }
 
-async function writeProject(
-  root: string,
-  framework: Framework,
-  name: string,
-  packageManager: PackageManager,
-) {
+async function writeProject(root: string, framework: Framework, name: string) {
   await Promise.all(
-    Object.entries(getFiles(framework, name, packageManager)).map(async ([file, content]) => {
+    Object.entries(getFiles(framework, name)).map(async ([file, content]) => {
       const target = path.join(root, file);
 
       await mkdir(path.dirname(target), { recursive: true });
@@ -253,7 +248,7 @@ async function writeProject(
   );
 }
 
-function getFiles(framework: Framework, name: string, packageManager: PackageManager) {
+function getFiles(framework: Framework, name: string) {
   const files: Record<string, string> = {
     "README.md": `# ${name}
 
@@ -304,7 +299,6 @@ export default defineConfig({
     press({
       collections: { docs: { dir: "content" } },
       lastModified: true,
-      includeProcessedMarkdown: true,
     }),
   ],
   vite: {
@@ -365,12 +359,8 @@ import { defineDocs } from "fumadocs-mdx/macro";
 const docs = defineDocs({
   dir: "content",
   docs: {
-    async: true,
     schema: pageSchema,
     lastModified: true,
-    postprocess: {
-      includeProcessedMarkdown: true,
-    },
   },
   meta: {
     schema: metaSchema,
@@ -417,13 +407,6 @@ export default defineConfig({
 });
 `,
   });
-
-  if (packageManager === "pnpm") {
-    // pnpm fails the install on unapproved build scripts, esbuild doesn't need its own
-    files["pnpm-workspace.yaml"] = `allowBuilds:
-  esbuild: false
-`;
-  }
 
   return files;
 }

@@ -20,11 +20,7 @@ const i18n = defineI18n({
 const docs = defineDocs({
   dir: "content/docs",
   docs: {
-    async: true,
     lastModified: true,
-    postprocess: {
-      includeProcessedMarkdown: true,
-    },
   },
 });
 
