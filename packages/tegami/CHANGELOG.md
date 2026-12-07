@@ -1,3 +1,10 @@
+## @fumapress/tegami@2.0.2
+
+### Bundled icons
+
+- `fumapress` no longer installs `lucide-react`. Install it if your site imports it, for example through `lucideIconsPlugin()`.
+- `@fumapress/blog`, `@fumapress/tegami` and `@fumapress/feedback` ship the icons they use.
+
 ## @fumapress/tegami@2.0.1
 
 ### Fixed the first release into a new folder
