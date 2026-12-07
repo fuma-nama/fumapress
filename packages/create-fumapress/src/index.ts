@@ -299,7 +299,6 @@ export default defineConfig({
     press({
       collections: { docs: { dir: "content" } },
       lastModified: true,
-      includeProcessedMarkdown: true,
     }),
   ],
   vite: {

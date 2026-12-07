@@ -43,8 +43,9 @@ createPress(content).config({
 ```
 
 <Callout>
-  Set [`includeProcessedMarkdown`](../content-sources/collections.mdx) in `press()` to use processed
-  Markdown. Without it, pages use their source files. Custom pages have no Markdown version.
+  Pages use processed Markdown by default. With `includeProcessedMarkdown: false` in
+  [`press()`](../configuration.mdx#integration), they use their source files. Custom pages have no
+  Markdown version.
 </Callout>
 
 </show>

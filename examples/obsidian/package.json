@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "fumadocs-core": "^16.20.0",
-    "fumadocs-obsidian": "^1.2.2",
+    "fumadocs-obsidian": "^1.2.5",
     "fumadocs-ui": "npm:@fumadocs/base-ui@^16.20.0",
     "fumapress": "workspace:*",
     "react": "^19.3.1",

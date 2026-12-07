@@ -91,7 +91,7 @@ A language without a file inherits the page from the [fallback language](https:/
 
 ### Translate the UI [step]
 
-The search dialog, table of contents and other UI have their own strings. The language pack translates them for Chinese:
+The search dialog, table of contents and other UI have their own strings. The language pack has a preset for each language:
 
 ```npm
 npm i @fumapress/language
@@ -107,7 +107,7 @@ export default app.config({
 });
 ```
 
-The language pack has `zhCN` and `zhTW`. For other languages, or to change single strings, use `.add()`:
+Each preset is named after its locale, like `de` from `@fumapress/language/de`. To change single strings, use `.add()`:
 
 ```tsx title="press.config.tsx"
 i18n

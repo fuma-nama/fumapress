@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@astrojs/react": "^7.1.9",
-    "@fumadocs/astro": "^0.3.0",
+    "@fumadocs/astro": "^0.4.0",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -73,7 +73,7 @@
   },
   "peerDependencies": {
     "@astrojs/react": "^7.0.0",
-    "@fumadocs/astro": "^0.3.0",
+    "@fumadocs/astro": "^0.4.0",
     "@types/mdx": "*",
     "@types/react": "*",
     "astro": "^7.4.0",
