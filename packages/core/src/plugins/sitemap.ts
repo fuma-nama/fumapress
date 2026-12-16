@@ -1,6 +1,6 @@
 import { js2xml, type ElementCompact } from "xml-js";
 import type { Context } from "../context";
-import { pageAlternate, type PageAlternate } from "../head";
+import { pageAlternate, pageHref, type PageAlternate } from "../head";
 import type { AppShape, Awaitable, Plugin } from "../plugin";
 
 /**
@@ -320,7 +320,7 @@ export function sitemapPlugin<C extends AppShape = AppShape>(
             // a not found page isn't a page of the site
             if (route.path === this.localizePath(route.lang, "/404")) continue;
             for (const page of route.pages) {
-              const loc = this.absoluteUrl(page.path);
+              const loc = pageHref(this, page.path);
               if (pageLocs.has(loc)) continue;
               pageLocs.add(loc);
               routeEntries.push(

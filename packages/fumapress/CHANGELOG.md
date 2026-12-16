@@ -1,3 +1,64 @@
+## fumapress@2.2.0
+
+### Updated to Fumadocs 17
+
+- Fumapress needs Fumadocs 17. Follow its [upgrade guide](https://fumadocs.dev/blog/v17) and update every Fumadocs package together.
+- Fumadocs UI is now built on Base UI, so install `fumadocs-ui` instead of `fumadocs-ui@npm:@fumadocs/base-ui`.
+- `fumapress` needs Fumadocs MDX 16.1.4 or later, and `@fumapress/astro` needs `@fumadocs/astro` 0.5.
+- The layouts no longer take an `i18n` option. Sites with more than one language show the language select on their own.
+- New projects install the plain `fumadocs-ui`, without `@base-ui/react`.
+
+### Highlights in place of Shiki
+
+- [Highlights](https://diffs.com/highlights) now highlights code blocks, so you can uninstall `shiki` if your own code doesn't use it.
+- Sites with API pages deploy less JavaScript. The client files of our OpenAPI example went from 11.7 MB to 4.1 MB.
+- With a strict Content Security Policy, allow `'wasm-unsafe-eval'` in `script-src` for code that is highlighted in the browser, like in the API playground.
+
+### Updated Waku to 1.0.0-rc.7
+
+- Fumapress runs on Waku `1.0.0-rc.7`. If you have a custom server entry, pin `waku` to `1.0.0-rc.7`.
+- Waku removed `unstable_notFound()` and `unstable_redirect()`. Import `notFound()` and `redirect()` from `fumapress/router` instead, which work as before.
+- Pages rendered on demand have `Cache-Control: private, no-store`, unless their source has a `staleTime`.
+- On a Node.js server, browsers keep the files of `/assets` for a year. Rename a file in `public/assets` when you change it.
+- Vercel Functions run on Node.js 24.
+
+### Refactored route params
+
+Custom pages, layouts and slices receive the route params in `params`, and no longer as props of their own. This includes the ones that plugins and server entries create with `createPages`:
+
+```diff title="src/pages/showcase/[slug].tsx"
+- export default function Showcase({ slug }: Props) {
++ export default function Showcase({ params: { slug } }: Props) {
+```
+
+- Params are decoded: `/showcase/%E6%97%A5%E6%9C%AC` gives `日本`. Remove your own `decodeURIComponent()`.
+- `path` is always encoded, like in the URL.
+- The `id` of a `<Slice>` is text, like `card/日本`. Remove your own `encodeURIComponent()`.
+- A space in `staticPaths` stays a space. The page of `"hello world"` moves from `/hello-world` to `/hello%20world`.
+- The path of a prerendered page can't contain `%`, `^`, `|` or `[`. Rename a content file like `100%.mdx`, or render its source on demand.
+- An API route rendered on demand can't have the pattern of your pages. Move a file like `_api/[...path].ts` into a folder, like `_api/api/[...path].ts`.
+
+### API docs, Obsidian and AI chat on Cloudflare Workers
+
+- Sites with OpenAPI pages, AsyncAPI pages, a prerendered Obsidian vault or the AI chat build and run on Cloudflare Workers.
+- Packages use their builds for Workers or browsers, like with Wrangler.
+- The proxy of the API playground needs `allowedOrigins` on Workers.
+- The generated `wrangler.jsonc` enables `nodejs_compat`. In a config that you already have, add it to `compatibility_flags`.
+
+### Smaller Cloudflare Workers
+
+- A site that highlights code on demand deploys a Worker 1.5 to 3 MB smaller after compression.
+
+### Fixes
+
+- Pages rendered on demand no longer fail with a 500 on sites that have a static page with params, like `src/pages/tags/[tag].tsx`.
+- On sites with pages rendered on demand, the sitemap follows the `data` of prerendered custom pages, like `sitemap: false`, and lists the ones with `staticPaths`.
+- A prerendered custom page with `autoI18n: false` is a 404 under the prefix of a language, and no longer a 500.
+- A site that needs no server deploys to Cloudflare with the generated `wrangler.jsonc`. If `wrangler deploy` didn't find `src/waku.server`, delete your `wrangler.jsonc` and build again.
+- On Cloudflare, prerendered pages with a space or characters like `日本` in their URL no longer return a 404.
+- With a base path, link validation no longer reports every link of the site, and custom pages rendered on demand have their Open Graph images.
+- A link to a missing page shows the 404 page in the language of the reader.
+
 ## fumapress@2.1.0
 
 ### Refactored the default search

@@ -39,6 +39,9 @@ describe("expandRoute", () => {
     expect(expandRoute("/blog/[slug]", ["a"]).pages).toEqual([
       { pathname: "/blog/a", params: { slug: "a" } },
     ]);
+    expect(expandRoute("/v[version].html", ["1.2"]).pages).toEqual([
+      { pathname: "/v1.2.html", params: { version: "1.2" } },
+    ]);
   });
 
   it("is one page at the path without params, or with `exactPath`", () => {

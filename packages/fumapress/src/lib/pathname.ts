@@ -27,11 +27,23 @@ export function isFullPathname(s: string) {
   );
 }
 
-/** decode a percent-encoded pathname (the router passes URL segments as-is on dynamic requests), unchanged when malformed */
+/** the text of an encoded pathname: a malformed segment, or one with an encoded slash, stays as it is */
 export function decodePathname(pathname: string): string {
-  try {
-    return decodeURIComponent(pathname);
-  } catch {
-    return pathname;
+  const out: string[] = [];
+  for (const segment of pathname.split("/")) {
+    let text = segment;
+    try {
+      text = decodeURIComponent(segment);
+    } catch {}
+    out.push(text.includes("/") ? segment : text);
   }
+  return out.join("/");
+}
+
+/** the text of `staticPaths`, which can be the encoded slugs of content pages */
+export function decodeStaticPaths<T extends string[] | string[][]>(staticPaths: T): T {
+  const out: (string | string[])[] = [];
+  for (const entry of staticPaths)
+    out.push(typeof entry === "string" ? decodePathname(entry) : entry.map(decodePathname));
+  return out as T;
 }

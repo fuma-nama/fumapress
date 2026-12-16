@@ -31,7 +31,9 @@ export function Link({
   ...props
 }: LinkProps) {
   if (typeof global !== "undefined" && global.LINK_SSG_CONTEXT) {
-    global.LINK_SSG_CONTEXT.links.push({ href, fromPathname: useRouter().path });
+    // links of the site are under its base path in the build
+    const base = /^\/(?!\/)/.test(href) ? import.meta.env.BASE_URL.replace(/\/$/, "") : "";
+    global.LINK_SSG_CONTEXT.links.push({ href: base + href, fromPathname: useRouter().path });
   }
 
   return (

@@ -1,9 +1,18 @@
-import { realpathSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
-import type { Plugin } from "vite";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { build, type Plugin } from "vite";
 import press from "@/vite";
 
 const wakuPkg = realpathSync(fileURLToPath(import.meta.resolve("waku/package.json")));
@@ -35,5 +44,103 @@ describe("@vitejs/plugin-rsc", () => {
   it("leaves the imports of plugin-rsc itself", () => {
     const from = path.join(wakuRsc, "dist/index.js");
     expect(resolveRsc("build", "@vitejs/plugin-rsc/rsc", from).result).toBeUndefined();
+  });
+});
+
+describe("packages on Workers", () => {
+  const root = mkdtempSync(path.join(realpathSync(tmpdir()), "fumapress-"));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  function addPackage(name: string, exports: object | string, files: Record<string, string>) {
+    const dir = path.join(root, "node_modules", name);
+    for (const [file, code] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      writeFileSync(path.join(dir, file), code);
+    }
+    writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, exports }));
+  }
+
+  /** builds `code` with the packages it imports, like the server of a site */
+  async function bundle(adapter: string, code: string) {
+    writeFileSync(path.join(root, "entry.mjs"), code);
+    const outDir = mkdtempSync(path.join(root, "dist-"));
+    const names = ["fumapress:core", "fumapress:packages-workers"];
+    await build({
+      configFile: false,
+      logLevel: "silent",
+      root,
+      plugins: press({ adapter, generateViteConfig: false }).filter((item) =>
+        names.includes(item.name),
+      ),
+      ssr: { noExternal: true },
+      build: {
+        ssr: "entry.mjs",
+        outDir,
+        rolldownOptions: {
+          output: { entryFileNames: "index.mjs", chunkFileNames: "assets/[name]-[hash].mjs" },
+        },
+      },
+    });
+    return {
+      files: readdirSync(outDir, { recursive: true, encoding: "utf-8" }),
+      code: readFileSync(path.join(outDir, "index.mjs"), "utf-8"),
+      // in Node.js, `import()` would go through Vitest
+      exports: createRequire(import.meta.url)(path.join(outDir, "index.mjs")),
+    };
+  }
+
+  it("imports WebAssembly modules, in Node.js too", async () => {
+    const highlights = fileURLToPath(import.meta.resolve("fumadocs-core/highlight/highlights"));
+    const { files, exports } = await bundle(
+      "waku/adapters/cloudflare",
+      `import { createHighlights } from ${JSON.stringify(highlights)};
+export async function run(code, lang) {
+  const highlighter = createHighlights();
+  await highlighter.loadLanguage(lang);
+  return JSON.stringify(highlighter.codeToHast(code, { lang }));
+}`,
+    );
+    // one module for all languages
+    expect(files.filter((file) => file.endsWith(".wasm")).sort()).toEqual([
+      path.join("assets", "emitter.wasm"),
+      path.join("assets", "langs.wasm"),
+    ]);
+    expect(await exports.run("const a = 1;", "ts")).toContain("--shiki-light:#d73a49");
+    expect(await exports.run("fn main() {}", "rust")).toContain("--shiki-light:#d73a49");
+  });
+
+  it("uses the builds of packages for Workers", async () => {
+    const files = { "a.mjs": 'export const a = "node";', "b.mjs": 'export const a = "worker";' };
+    addPackage("pkg", { ".": { workerd: "./b.mjs", node: "./a.mjs" } }, files);
+    addPackage("server", { ".": { node: "./a.mjs", default: "./b.mjs" } }, files);
+    addPackage(
+      "yaml",
+      { ".": { node: "./dist/index.js", default: "./browser/index.js" } },
+      { "dist/index.js": 'require("process");', "browser/index.js": files["b.mjs"] },
+    );
+    const code = `export { a as pkg } from "pkg";
+export { a as server } from "server";
+export { a as yaml } from "yaml";`;
+
+    const { exports } = await bundle("waku/adapters/cloudflare", code);
+    expect({ ...exports }).toEqual({ pkg: "worker", server: "node", yaml: "worker" });
+    const node = await bundle("waku/adapters/node", code.split("\n")[0]!);
+    expect({ ...node.exports }).toEqual({ pkg: "node" });
+  });
+
+  it("creates `require()` without the URL of the module, which Workers don't have", async () => {
+    const create = "createRequire(import.meta.url)";
+    addPackage("require", "./index.mjs", {
+      "index.mjs": `import { createRequire } from "node:module";
+export const require = ${create};`,
+    });
+    // also the text of compiled MDX, like a code block
+    const { code, exports } = await bundle(
+      "waku/adapters/cloudflare",
+      `export { require } from "require";
+export const text = ${JSON.stringify(create)};`,
+    );
+    expect(code).toMatch(/createRequire\(import\.meta\.url \?\? ["'`]file:\/\/\/["'`]\)/);
+    expect(exports.text).toBe(create);
   });
 });
