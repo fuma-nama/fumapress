@@ -105,6 +105,8 @@ const openapi = createOpenAPI({
 
 To use a spec from a URL, call `openapi.dynamicSource()` instead of `openapi.staticSource()`.
 
+The [proxy](#proxy) needs `allowedOrigins`. `createProxy: true` doesn't work on Workers.
+
 </show>
 
 ## AsyncAPI

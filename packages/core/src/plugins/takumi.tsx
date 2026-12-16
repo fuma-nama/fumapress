@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ImageResponse, type ImageResponseOptions } from "takumi-js/response";
 import type { Context } from "../context";
-import type { HeadTag } from "../head";
+import { escapePath, pageHref, type HeadTag } from "../head";
 import type { AppShape, Awaitable, PageData, Plugin } from "../plugin";
 import {
   fallbackOrigin,
@@ -155,14 +155,15 @@ export function takumiPlugin<C extends AppShape = AppShape>(
       if (typeof ogImage !== "function") return;
       const params =
         route && path !== undefined
-          ? (route.pages.find((item) => item.path === path)?.params ?? matchRoute(route.path, path))
+          ? (route.pages.find((item) => item.path === path)?.params ??
+            matchRoute(route.path, escapePath(path)))
           : undefined;
       return { ogImage: await ogImage.call(this, params ?? {}) };
     },
     async head({ page, route, path }) {
       if (route && path !== undefined) {
         const { ogImage } = await this.getPageData(route, path);
-        if (ogImage) return imageTags(this.absoluteUrl(routeImagePath(route, path)));
+        if (ogImage) return imageTags(pageHref(this, routeImagePath(route, path)));
         return;
       }
       if (!page) return;

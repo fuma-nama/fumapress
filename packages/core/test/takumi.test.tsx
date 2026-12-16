@@ -274,5 +274,15 @@ describe("route images", () => {
       ogImage: { title: "Live 42" },
     });
     expect(image).toHaveBeenCalledWith({ id: "42" });
+
+    // the params can have characters that would end the path
+    await expect(
+      ctx.getHead({ lang: undefined, route: live!, path: "/live/100%#" }),
+    ).resolves.toContainEqual(
+      expect.objectContaining({
+        attrs: { property: "og:image", content: "https://example.com/_takumi/live/100%25%23" },
+      }),
+    );
+    expect(image).toHaveBeenLastCalledWith({ id: "100%#" });
   });
 });

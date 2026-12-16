@@ -195,15 +195,22 @@ describe("createPages", () => {
   it("registers a static API route by path, Waku refuses its pattern next to pages or a dynamic route on it", async () => {
     const GET: RouteHandler = (_request, { params }) => Response.json(params);
     const staticPaths = [["a.webp"], ["b", "c%20d.webp"]];
-    await routes([
-      {
-        routes({ createApi }) {
-          createApi({ path: "/[...slugs]", render: "static", staticPaths, GET });
-          createApi({ path: "/og/[...slugs]", GET });
-          createApi({ path: "/og/[...slugs]", render: "static", staticPaths, GET });
-        },
+    const plugin: Plugin = {
+      routes({ createApi }) {
+        createApi({ path: "/[...slugs]", render: "static", staticPaths, GET });
+        createApi({ path: "/og/[...slugs]", GET });
+        createApi({ path: "/og/[...slugs]", render: "static", staticPaths, GET });
       },
-    ]);
+    };
+    await routes([plugin], ({ createApi }) =>
+      createApi({
+        path: "/[file]",
+        render: "static",
+        method: "GET",
+        staticPaths: ["own.json"],
+        handler: async (_request, { params }) => Response.json(params),
+      }),
+    );
     const apis = recorded.routes.filter(
       ({ kind, path }) => kind === "api" && !path?.startsWith("/_fumapress/"),
     ) as (Route & { handler?: (request: Request, context: object) => Promise<Response> })[];
@@ -213,6 +220,7 @@ describe("createPages", () => {
       "static /b/c d.webp",
       "static /og/a.webp",
       "static /og/b/c d.webp",
+      "static /own.json",
     ]);
     // the params of the pattern, also under a base path
     const request = new Request("http://localhost/base/og/b/c%20d.webp");
@@ -452,22 +460,6 @@ describe("createPages", () => {
     );
     await routes([tags], ({ createPage }) => createPage({ path: "/(fs)/tags/a", component: Page }));
     expect(route("/tags/[tag]").staticPaths).toEqual([["b"]]);
-  });
-
-  it("matches views on the encoded path of the router, decoding it once", async () => {
-    const tags: string[] = [];
-    const view = views(({ createView }) =>
-      createView({
-        path: "/tags/[tag]",
-        render: "dynamic",
-        view: ({ tag }) => (tags.push(String(tag)), xView("tag")),
-      }),
-    );
-    await routes([view]);
-    recorded.request = new Request("https://example.com/tags/x");
-    for (const path of ["/tags/100%25", "/tags/a%2Fb", "/tags/a%252Fb"])
-      await html(route("/tags/[tag]"), { path });
-    expect(tags).toEqual(["100%", "a/b", "a%2Fb"]);
   });
 
   it("gives custom layouts and slices their path and id, a plugin's are skipped", async () => {

@@ -20,7 +20,6 @@ import {
 import {
   createPressContext,
   expandRoute,
-  matchRoute,
   methods,
   notFoundView,
   pathLocale,
@@ -229,12 +228,10 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
   }
 
   /** `path` as the router passes it, encoded */
-  async function viewPage(route: ServedRoute<WakuAppShape>, path: string) {
+  async function viewPage(route: ServedRoute<WakuAppShape>, path: string, params: RouteParams) {
     const { view, lang } = route;
-    const params = matchRoute(decodePathname(route.path), path);
     const out =
       view &&
-      params &&
       (await (view.render === "dynamic"
         ? view.view(params, { lang, request: getRequest() })
         : view.view(params, { lang })));
@@ -378,13 +375,10 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
         if (plugins.some((plugin) => plugin.build)) global.LINK_SSG_CONTEXT = { links };
         await build(utils, ...args);
         global.LINK_SSG_CONTEXT = undefined;
-        // like `static: true` of a platform adapter, whose build enhancers read it after the build: no function to deploy.
-        // They read the options of the entry, the build can get a copy, like on Cloudflare
-        const [buildOptions] = args;
-        if (!hasDynamicRoute && !ctx.listedPlugins.some((plugin) => plugin.middleware)) {
-          for (const shared of [buildOptions, out.buildOptions])
-            if (shared) Object.assign(shared, { serverless: false });
-        }
+        // like `static: true` of a platform adapter, whose build enhancers read it after the build: no function to deploy
+        const { buildOptions } = out;
+        const isStatic = !hasDynamicRoute && !ctx.listedPlugins.some((plugin) => plugin.middleware);
+        if (buildOptions && isStatic) Object.assign(buildOptions, { serverless: false });
         if (buildOptions?.serverless === false) warnUnservedMiddleware(ctx);
 
         await ctx.build({
@@ -426,7 +420,18 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
           createLayout: track(fns.createLayout),
           createRoot: track(fns.createRoot),
           createSlice: track(fns.createSlice),
-          createApi: track(fns.createApi),
+          createApi: track<CreateApi>((api) => {
+            if (api.render !== "static" || !api.handler || !api.staticPaths)
+              return fns.createApi(api);
+            // a route per path: an API on a pattern takes it from the pages on it, like `/[...slugs]` of the content
+            const { staticPaths, handler, ...route } = api;
+            for (const { pathname, params } of expandRoute(api.path, staticPaths).pages)
+              fns.createApi({
+                ...route,
+                path: pathname,
+                handler: (request) => handler(request, { params }),
+              });
+          }),
         };
         /** custom pages and the pages of plugins, core picks the ones served */
         const runtimeRoutes: PageRouteInput<WakuAppShape>[] = [];
@@ -553,7 +558,8 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
             render: route.render,
             path: joinPaths(langBase(route.lang), decodePathname(view.path)),
             staticPaths: view.staticPaths && decodeStaticPaths(view.staticPaths),
-            component: (props: WakuRouteProps) => viewPage(route, props.path),
+            component: ({ path, params }: { path: string; params: RouteParams }) =>
+              viewPage(route, path, params),
           } as never);
         }
 
@@ -643,7 +649,7 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
                   <Page path={ctx.localizePath(lang, "/404")} params={{}} lang={lang} />
                 ) : (
                   notFoundView(ctx, lang).then((route) =>
-                    route ? viewPage(route, route.path) : notFoundPage(lang),
+                    route ? viewPage(route, route.path, {}) : notFoundPage(lang),
                   )
                 )}
               </Root>
@@ -788,17 +794,14 @@ function renderHeadTags(tags: HeadTag[]): ReactNode[] {
 function createApiRoute(createApi: CreateApi, route: ApiRoute) {
   const { path, staticPaths, GET } = route;
   if (route.render === "static") {
-    if (!GET) return;
-    // a route per path: an API on a pattern takes it from the pages on it, like `/[...slugs]` of the content
-    for (const { pathname, params } of expandRoute(path, staticPaths).pages) {
-      const context = { params: matchRoute(path, pathname) ?? params };
+    if (GET)
       createApi({
         render: "static",
-        path: decodePathname(pathname),
+        path: decodePathname(path),
+        staticPaths: staticPaths && decodeStaticPaths(staticPaths),
         method: "GET",
-        handler: async (request) => GET(request, context),
+        handler: toApi(GET),
       });
-    }
     return;
   }
 

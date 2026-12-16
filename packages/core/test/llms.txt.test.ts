@@ -371,13 +371,14 @@ describe('routes: "all"', () => {
     await expect(readRoute(routes, "/about.md")).resolves.toBe("# /about");
     expect(routes.some((route) => route.path === "/blank.md")).toBe(false);
     // the page data links the Markdown of the pages that have one
-    const markdownUrl = async (path: string) => {
+    const markdownUrl = async (path: string, url = path) => {
       const route = (await ctx.getPageRoutes()).find((item) => item.path === path)!;
-      return (await ctx.getPageData(route, path)).markdownUrl;
+      return (await ctx.getPageData(route, url)).markdownUrl;
     };
     await expect(markdownUrl("/about")).resolves.toBe("/about.md");
     await expect(markdownUrl("/blank")).resolves.toBeUndefined();
     await expect(markdownUrl("/status")).resolves.toBe("/status.md");
+    await expect(markdownUrl("/status", "/c#")).resolves.toBe("/c%23.md");
     const mirror = routes.find((route) => route.path === "/_llms.txt/[...path]");
     expect(mirror?.render).toBe("dynamic");
 

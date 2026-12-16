@@ -5,4 +5,4 @@ packages:
 
 ### Fix page URLs with special characters
 
-The sitemap, canonical and `hreflang` links of custom and plugin pages encode `%`, `#` and `?` in route params.
+The sitemap, canonical, `hreflang`, Open Graph image and Markdown links of custom and plugin pages encode `%`, `#` and `?` in route params.

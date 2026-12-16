@@ -159,7 +159,7 @@ export function stripBase(pathname: string, base: string): string | undefined {
  */
 export function expandRoute(
   path: string,
-  staticPaths: readonly string[] | readonly string[][] | undefined,
+  staticPaths: readonly (string | string[])[] | undefined,
   exactPath = false,
 ): { pattern: string; pages: { pathname: string; params: RouteParams }[] } {
   const segments: string[] = [];

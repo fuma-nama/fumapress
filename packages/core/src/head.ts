@@ -26,9 +26,14 @@ export interface PageAlternate<C extends AppShape = AppShape> {
   href: string;
 }
 
-/** the absolute URL of the page at `pathname`, whose params can have characters that would end the path */
+/** `pathname` of a page in a URL: its params can have characters that would end the path */
+export function escapePath(pathname: string): string {
+  return pathname.replace(/%(?![0-9a-f]{2})|[#?]/gi, encodeURIComponent);
+}
+
+/** the absolute URL of the page at `pathname` */
 export function pageHref(ctx: Context, pathname: string): string {
-  return ctx.absoluteUrl(pathname.replace(/%(?![0-9a-f]{2})|[#?]/gi, encodeURIComponent));
+  return ctx.absoluteUrl(escapePath(pathname));
 }
 
 /** `hreflang` alternate of the page at `pathname` in `lang` */

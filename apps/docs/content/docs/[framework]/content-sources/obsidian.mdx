@@ -43,7 +43,7 @@ const plugin = obsidianPlugin({ vault }); // [!code highlight]
 export default createPress(vault.dynamicSource()).plugins(plugin);
 ```
 
-The vault is read when a page renders, so the site [needs a server](../deployment.mdx#what-needs-a-server). To prerender the pages instead, pass `await vault.staticSource()`. Cloudflare Workers needs this, as a Worker can't read your files.
+The vault is read when a page renders, so the site [needs a server](../deployment.mdx#what-needs-a-server). To prerender the pages instead, pass `await vault.staticSource()`. Cloudflare Workers needs this, as a Worker can't read your files. For the same reason, [AI chat](../plugins/ai.mdx#ai-chat), [MCP](../plugins/ai.mdx#mcp) and pages rendered on demand find no pages of the vault there.
 
 ## Content Updates
 
