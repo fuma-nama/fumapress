@@ -41,7 +41,6 @@ const frameworks = {
       "types:check": "tsc --noEmit",
     },
     dependencies: [
-      "@base-ui/react",
       "fumadocs-core",
       "fumadocs-mdx",
       "fumadocs-ui",

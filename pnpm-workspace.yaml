@@ -13,3 +13,4 @@ minimumReleaseAgeExclude:
   - "@fuma-translate/*"
   - "@next/*"
   - tegami@1.2.5
+  - waku@1.0.0-rc.7

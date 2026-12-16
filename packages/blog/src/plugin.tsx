@@ -127,9 +127,9 @@ export async function getBlogPosts<C extends AppShape>(
   throw new Error("[@fumapress/blog] getBlogPosts() requires blogPlugin()");
 }
 
-/** URL segment of a tag: lowercase, whitespace replaced by `-` */
+/** URL segment of a tag: lowercase, with `-` for whitespace and the characters that static paths can't have */
 function tagSlug(tag: string) {
-  return tag.toLowerCase().replace(/\s+/g, "-");
+  return tag.toLowerCase().replace(/[\s/\\?#%^|]+/g, "-");
 }
 
 /** `segment` under `path`, like a tag page under the tags page */
@@ -191,8 +191,8 @@ export function blogPlugin<
 
     const tags = new Map<string, TagInfo>();
     for (const entry of entries) {
-      for (const tag of entry.tags) {
-        const slug = tagSlug(tag);
+      // a post counts once for its tags with the same slug
+      for (const [slug, tag] of new Map(entry.tags.map((tag) => [tagSlug(tag), tag]))) {
         const info = tags.get(slug);
         if (info) info.count++;
         else

@@ -92,13 +92,23 @@ Pages shown in place of an untranslated page have `noindex` already.
 
 ### Additional Pages
 
-Custom pages with params, like `/showcase/[slug]`, aren't listed. Add them yourself:
+<show when={props.framework === "waku"}>
+
+A custom page with params is listed for each of its `staticPaths`. Without `staticPaths`, like a `/status/[service]` rendered on demand, add the URLs yourself:
+
+</show>
+
+<show when={props.framework === "astro"}>
+
+Custom pages with params, like `/status/[service]`, aren't listed. Add them yourself:
+
+</show>
 
 ```tsx title="press.config.tsx"
 recommendedPreset({
   sitemap: {
     additionalEntries() {
-      return [{ loc: this.absoluteUrl("/showcase/acme"), changefreq: "weekly", priority: 0.5 }];
+      return [{ loc: this.absoluteUrl("/status/api"), changefreq: "weekly", priority: 0.5 }];
     },
   },
 });

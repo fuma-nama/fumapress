@@ -12,7 +12,7 @@ Generates pages from your spec, with a playground to send requests.
 ### Install [step]
 
 ```npm
-npm i fumadocs-openapi shiki
+npm i fumadocs-openapi
 ```
 
 ### Add the Styles [step]
@@ -46,7 +46,7 @@ export default createPress({
 
 ### Page Customization
 
-To set the options of the page, like `shiki`, create the renderer yourself and pass it to the plugin:
+To set the options of the page, like `highlighter`, create the renderer yourself and pass it to the plugin:
 
 ```tsx tab="src/components/openapi.tsx"
 "use client";
@@ -88,6 +88,27 @@ openapiPlugin({
   `createProxy: true` leaves origins open, and an open proxy can be abused to call any origin.
 </Callout>
 
+<show when={props.framework === "waku"}>
+
+### Cloudflare Workers
+
+A Worker can't read your files. If your site [needs a server](../deployment.mdx#what-needs-a-server), import the spec as text instead of passing its path:
+
+```tsx title="press.config.tsx"
+import spec from "./openapi.yaml?raw"; // [!code ++]
+
+const openapi = createOpenAPI({
+  input: ["./openapi.yaml"], // [!code --]
+  input: { openapi: spec }, // [!code ++]
+});
+```
+
+To use a spec from a URL, call `openapi.dynamicSource()` instead of `openapi.staticSource()`.
+
+The [proxy](#proxy) needs `allowedOrigins`. `createProxy: true` doesn't work on Workers.
+
+</show>
+
 ## AsyncAPI
 
 Generates pages from your spec.
@@ -95,7 +116,7 @@ Generates pages from your spec.
 ### Install [step]
 
 ```npm
-npm i @fumadocs/asyncapi shiki
+npm i @fumadocs/asyncapi
 ```
 
 ### Add the Styles [step]
@@ -124,6 +145,12 @@ export default createPress({
 ```
 
 `staticSource()` also takes options of [`generateFiles()`](https://fumadocs.dev/docs/integrations/asyncapi/generate-files). See [Fumadocs AsyncAPI](https://fumadocs.dev/docs/integrations/asyncapi) for all options.
+
+<show when={props.framework === "waku"}>
+
+On Cloudflare Workers, import the spec [as text](#cloudflare-workers), like for OpenAPI.
+
+</show>
 
 ### Page Customization
 

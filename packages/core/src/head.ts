@@ -26,12 +26,22 @@ export interface PageAlternate<C extends AppShape = AppShape> {
   href: string;
 }
 
+/** `pathname` of a page in a URL: its params can have characters that would end the path */
+export function escapePath(pathname: string): string {
+  return pathname.replace(/%(?![0-9a-f]{2})|[#?]/gi, encodeURIComponent);
+}
+
+/** the absolute URL of the page at `pathname` */
+export function pageHref(ctx: Context, pathname: string): string {
+  return ctx.absoluteUrl(escapePath(pathname));
+}
+
 /** `hreflang` alternate of the page at `pathname` in `lang` */
 export function pageAlternate(ctx: Context, lang: string, pathname: string): PageAlternate {
   return {
     lang,
     hreflang: ctx.siteConfig.hreflang?.[lang] ?? lang,
-    href: ctx.absoluteUrl(pathname),
+    href: pageHref(ctx, pathname),
   };
 }
 
@@ -39,7 +49,7 @@ export function pageAlternate(ctx: Context, lang: string, pathname: string): Pag
 export function pageLinks(ctx: Context, pathname: string, alternates: PageAlternate[]): HeadTag[] {
   const tags: HeadTag[] = [];
   if (ctx.siteConfig.baseUrl) {
-    const href = ctx.absoluteUrl(pathname);
+    const href = pageHref(ctx, pathname);
     tags.push(
       { tag: "link", attrs: { rel: "canonical", href } },
       { tag: "meta", attrs: { property: "og:url", content: href } },

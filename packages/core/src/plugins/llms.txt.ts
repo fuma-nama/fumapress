@@ -1,6 +1,7 @@
 import { isMarkdownPreferred } from "fumadocs-core/negotiation";
 import { llms, type LLMsConfig } from "fumadocs-core/source/llms";
 import type { Context } from "../context";
+import { escapePath } from "../head";
 import type { AppShape, Awaitable, InferLoaderConfig, Plugin } from "../plugin";
 import { joinPaths, matchPageRoute, stripBase, type PageRoute } from "../routes";
 
@@ -147,7 +148,7 @@ export function llmsPlugin<C extends AppShape = AppShape>(
         (route?.render === "dynamic"
           ? hasMirror(route) && routes === "all"
           : path !== undefined && staticMarkdown.has(path));
-      if (markdown) return { markdownUrl: markdownPath(data.url) };
+      if (markdown) return { markdownUrl: markdownPath(escapePath(data.url)) };
     },
     async routes({ createApi }) {
       const render = this.getContentRender();

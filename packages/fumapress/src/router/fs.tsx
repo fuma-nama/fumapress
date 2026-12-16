@@ -2,6 +2,7 @@
  * This is a copy of https://github.com/wakujs/waku/blob/main/packages/waku/src/router/fs-router.ts
  */
 import type { FC } from "react";
+import { buildMetadata } from "virtual:vite-rsc-waku/build-metadata";
 import type { HandlerInterceptor } from "waku/router/server";
 import type { Awaitable, Context } from "@fumapress/core";
 import type { WakuRouteConfig, WakuRouteFns } from "@/router";
@@ -60,8 +61,8 @@ export function fsRouterFn(
 
     const pagesDirPrefix = pagesDir + "/";
     for (const file of Object.keys(modules).sort()) {
-      // Use WHATWG URL encoding for the file path (different from RFC2396-based encoding)
-      const srcPath = new URL(file, "http://localhost:3000").pathname.slice(1);
+      // a file name is the text of its route, Waku encodes it for the URL
+      const srcPath = file.replace(/^(\.{0,2}\/)+/, "");
       if (!srcPath.startsWith(pagesDirPrefix)) {
         continue;
       }
@@ -89,12 +90,6 @@ export function fsRouterFn(
         GET?: (req: Request, ctx?: unknown) => Promise<Response>;
       };
       const config = await mod.getConfig?.call(this);
-
-      if (pathItems.at(-1) === "[path]") {
-        throw new Error(
-          "Page file cannot be named [path]. This will conflict with the path prop of the page component.",
-        );
-      }
 
       if (pathItems[0] === apiDir) {
         // Strip the apiDir prefix from the path (e.g., _api/hello.txt -> hello.txt)
@@ -169,7 +164,12 @@ export function fsRouterFn(
         continue;
       }
 
-      const { autoI18n = true, ...pageConfig } = config ?? {};
+      // Waku removes the code of static pages after the build, with the config that the sitemap and others read
+      const configKey = `fumapress:page:${srcPath}`;
+      if (config && renderMode === "static") buildMetadata.set(configKey, JSON.stringify(config));
+      const builtConfig = mod.default ? undefined : buildMetadata.get(configKey);
+      const { autoI18n = true, ...pageConfig }: WakuRouteConfig =
+        config ?? (builtConfig ? JSON.parse(builtConfig) : {});
       const langs = this.i18nConfig && autoI18n ? this.i18nConfig.languages : [undefined];
 
       for (const lang of langs) {

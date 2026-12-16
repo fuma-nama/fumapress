@@ -1,11 +1,11 @@
-import type { Plugin } from "vite";
+import { defaultServerConditions, type Plugin, type ResolvedConfig } from "vite";
 import { crawlFrameworkPkgs } from "@fumapress/core/runtime/vite";
 import { unstable_resolveConfig as resolveWakuConfig } from "waku/vite-plugins";
 import { lucideImports } from "./lib/lucide";
 import { fileURLToPath } from "node:url";
-import { readFileSync, realpathSync } from "node:fs";
+import { copyFileSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import * as r from "resolve.exports";
 
 export interface WakuPressOptions {
@@ -76,7 +76,7 @@ export default function press(options?: WakuPressOptions): Plugin[] {
     core(options),
     ...wakuCompat(),
     lucideImports(),
-    takumiOnWorkers(options),
+    packagesOnWorkers(options),
     // see https://github.com/wakujs/waku/issues/2092
     { name: "waku:vite-plugins:fs-router-typegen" },
     {
@@ -215,51 +215,73 @@ function exportOf(pkg: Pkg, subpath: string, conditions: readonly string[]): str
   return target && path.join(pkg.dir, target);
 }
 
-/**
- * Workers can only render images with the WebAssembly build of `takumi-js`, and Waku's build imports the same bundle in
- * Node.js, which can't import WebAssembly modules: each runtime imports its backend on demand.
- */
-function takumiOnWorkers(options?: WakuPressOptions): Plugin {
-  const virtual = "\0fumapress:takumi-backend:";
-  const entry = "\0fumapress:takumi-wasm:";
-  const wasm = "takumi_wasm_bg.wasm";
+function isOnWorkers(options?: WakuPressOptions): boolean {
+  return (options?.adapter ?? getDefaultAdapter()) === "waku/adapters/cloudflare";
+}
+
+/** what the package conditions of `core()` don't cover: `yaml`, and WebAssembly modules as files, like Wrangler has them */
+function packagesOnWorkers(options?: WakuPressOptions): Plugin {
+  const wasmFiles = new Set<string>();
+  // of the RSC bundle, which the SSR bundle shares
+  const assetsDir = (config: ResolvedConfig) =>
+    path.resolve(config.root, (config.environments.rsc ?? config).build.outDir, "assets");
 
   return {
-    name: "fumapress:takumi-workers",
+    name: "fumapress:packages-workers",
     enforce: "pre",
-    apply: () => (options?.adapter ?? getDefaultAdapter()) === "waku/adapters/cloudflare",
-    async resolveId(source, importer, resolveOptions) {
-      if (!importer || this.environment.mode !== "build") return;
-      if (source === "#backend" && importer.includes("/takumi-js/"))
-        return virtual + path.dirname(importer);
-
-      if (source === "takumi-js/wasm" && importer.endsWith("/plugins/takumi.wasm.js")) {
-        const real = await this.resolve(source, importer, { ...resolveOptions, skipSelf: true });
-        return real && entry + real.id;
-      }
-
-      if (source === "@takumi-rs/wasm/auto" && importer.endsWith("/backend/wasm.mjs")) {
-        const file = await this.resolve(`@takumi-rs/wasm/${wasm}`, importer, resolveOptions);
-        // `@cloudflare/vite-plugin` handles WebAssembly modules itself
-        if (!file || file.external) return file;
-        this.emitFile({ type: "asset", fileName: `assets/${wasm}`, source: readFileSync(file.id) });
-        return { id: `./${wasm}`, external: true };
-      }
+    apply: (_, { command }) => command === "build" && isOnWorkers(options),
+    configResolved() {
+      // Waku's build prerenders with the same bundle in Node.js, which doesn't import WebAssembly modules like Workers do
+      registerHooks({
+        load(url, context, next) {
+          if (!url.endsWith(".wasm")) return next(url, context);
+          const source = `import { readFileSync } from "node:fs";
+export default new WebAssembly.Module(readFileSync(new URL(import.meta.url)));`;
+          return { format: "module", shortCircuit: true, source };
+        },
+      });
     },
-    load(id) {
-      if (id.startsWith(entry)) {
-        return `export default globalThis.navigator?.userAgent === "Cloudflare-Workers"
-  ? undefined
-  : () => import(${JSON.stringify(id.slice(entry.length))});`;
-      }
-      if (!id.startsWith(virtual)) return;
-      const dir = id.slice(virtual.length);
-      return `export const loadBackend = async (module) => {
-  const backend = await (globalThis.navigator?.userAgent === "Cloudflare-Workers"
-    ? import(${JSON.stringify(`${dir}/backend/wasm.mjs`)})
-    : import(${JSON.stringify(`${dir}/backend/node.mjs`)}));
-  return backend.loadBackend(module);
-};`;
+    resolveId: {
+      filter: { id: [/^yaml(\/util)?$/, /^@pierre\/highlights\/langs\//, /\.wasm$/] },
+      async handler(source, importer, resolveOptions) {
+        if (this.environment.config.consumer === "client") return;
+        // one module with all languages is smaller than a module per language
+        if (source.startsWith("@pierre/")) source = "@pierre/highlights/langs";
+        const file = await this.resolve(source, importer, { ...resolveOptions, skipSelf: true });
+        if (!file || file.external) return file;
+        // its first condition is `node`, a build that calls `require()`
+        if (source.startsWith("yaml"))
+          return file.id
+            .replace("/yaml/dist/index.js", "/yaml/browser/index.js")
+            .replace("/yaml/dist/", "/yaml/browser/dist/");
+        if (!/\/@(pierre|takumi-rs)\/.+\.wasm$/.test(file.id)) return file;
+        wasmFiles.add(file.id);
+        return { id: `fumapress:wasm/${path.basename(file.id)}`, external: true };
+      },
+    },
+    transform: {
+      // not the text of compiled MDX or `?raw` imports
+      filter: { id: /\/node_modules\/.+\.[cm]?js$/ },
+      handler(code, id) {
+        // the modules of languages have a default export
+        if (id.endsWith("/@pierre/highlights/dist/langs.workerd.js"))
+          return { code: `${code}\nexport default langs[0];`, map: null };
+        // the URL is undefined in Workers, like for `fdir` of Obsidian vaults, which only loads an optional module with it
+        const url = "createRequire(import.meta.url";
+        if (code.includes(url))
+          return { code: code.replaceAll(url, `${url} ?? "file:///"`), map: null };
+      },
+    },
+    renderChunk(code, chunk) {
+      if (!code.includes("fumapress:wasm/")) return;
+      const { config } = this.environment;
+      const file = path.resolve(config.root, config.build.outDir, chunk.fileName);
+      const dir = path.relative(path.dirname(file), assetsDir(config)).replaceAll("\\", "/");
+      return code.replaceAll("fumapress:wasm/", `./${dir && `${dir}/`}`);
+    },
+    writeBundle() {
+      const dir = assetsDir(this.environment.config);
+      for (const file of wasmFiles) copyFileSync(file, path.join(dir, path.basename(file)));
     },
   };
 }
@@ -281,18 +303,22 @@ function core(options: WakuPressOptions = {}): Plugin {
         );
       }
     },
-    async config(config) {
+    async config(config, { command }) {
       const out = generateViteConfig
         ? await crawlFrameworkPkgs(config.root ?? process.cwd(), "waku")
         : undefined;
 
       const adapter = options.adapter ?? getDefaultAdapter();
-      // the `node` platform of Rolldown calls `createRequire(import.meta.url)` on import, Workers have neither
-      const worker = { build: { rolldownOptions: { platform: "neutral" as const } } };
+      // the package conditions of Wrangler
+      const conditions = ["workerd", "worker", "browser", ...defaultServerConditions];
+      const worker = {
+        resolve: command === "build" ? { conditions } : undefined,
+        // the `node` platform of Rolldown calls `createRequire(import.meta.url)` on import, Workers have neither
+        build: { rolldownOptions: { platform: "neutral" as const, external: /^cloudflare:/ } },
+      };
 
       return {
-        environments:
-          adapter === "waku/adapters/cloudflare" ? { rsc: worker, ssr: worker } : undefined,
+        environments: isOnWorkers(options) ? { rsc: worker, ssr: worker } : undefined,
         define: {
           // baked into the bundle: runtime env vars are unreliable across platforms (e.g. Cloudflare Workers)
           "import.meta.env.FUMAPRESS_PLATFORM": JSON.stringify(

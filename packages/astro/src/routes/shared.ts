@@ -36,11 +36,11 @@ export async function matchView(ctx: RuntimeContext, path: string): Promise<View
   if (!match) return;
   const { route, params } = match;
   // the pages of routes have decoded paths, `matchRoute()` decoded every segment already
-  const decoded = decodeURI(path);
+  const decoded = decodeURIComponent(path);
   return {
     route,
     page: route.pages.find((page) => page.path === decoded) ?? {
-      path: decoded,
+      path: decodeURI(path),
       translations: [],
       params,
     },

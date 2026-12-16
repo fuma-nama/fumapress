@@ -159,6 +159,16 @@ describe("sitemapPlugin", () => {
         "<url><loc>https://example.com/repo/about</loc><priority>1</priority></url>",
     );
   });
+
+  it("encodes the characters that would end the path of a page, and keeps escapes", async () => {
+    const xml = await generate({}, undefined, [
+      route("/tags/c#"),
+      route("/tags/100%"),
+      route("/tags/a%20b"),
+    ]);
+    for (const path of ["c%23", "100%25", "a%20b"])
+      expect(xml).toContain(`<loc>https://example.com/repo/tags/${path}</loc>`);
+  });
 });
 
 describe("buildSitemap", () => {

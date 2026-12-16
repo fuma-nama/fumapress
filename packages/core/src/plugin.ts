@@ -71,10 +71,9 @@ export interface MergedTypes<U> {
 export type UnknownKeys<E, C extends AppShape> = E extends readonly unknown[]
   ? never
   : E extends object
-    ?
-        | Exclude<keyof E, keyof Plugin | keyof Framework.Plugin>
-        | OtherRuntimeKeys<E, Exclude<keyof RuntimeHooks<AppShape> & keyof E, C["runtime"]>>
-        | RuntimeUnknownKeys<E, keyof RuntimeHooks<AppShape> & keyof E>
+    ? | Exclude<keyof E, keyof Plugin | keyof Framework.Plugin>
+      | OtherRuntimeKeys<E, Exclude<keyof RuntimeHooks<AppShape> & keyof E, C["runtime"]>>
+      | RuntimeUnknownKeys<E, keyof RuntimeHooks<AppShape> & keyof E>
     : never;
 /** the same check inside a runtime's member (`"waku.preinit"`) */
 type RuntimeUnknownKeys<E, K extends keyof E> = K extends keyof RuntimeHooks<AppShape>
