@@ -216,8 +216,10 @@ export function takumiPlugin<C extends AppShape = AppShape>(
           createApi({
             path: routeImagePath(route, route.path),
             GET: async (request) => {
-              const site = stripBase(new URL(request.url).pathname, this.withBase("/"));
-              const path = site && stripBase(decodeURI(site), basePath("dynamic"));
+              const { pathname } = new URL(request.url);
+              // Waku passes requests without the base path
+              const site = stripBase(pathname, this.withBase("/")) ?? pathname;
+              const path = stripBase(decodeURI(site), basePath("dynamic"));
               if (path === undefined) return new Response(null, { status: 404 });
               const data = await this.getPageData(route, path.replace(/(.)\/$/, "$1"));
               if (!data.ogImage) return new Response(null, { status: 404 });

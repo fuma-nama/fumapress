@@ -639,9 +639,13 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
           path: "/404",
           staticPaths: [],
           component: () => {
-            const route = unstable_parseRouterRequest(getRequest());
-            const lang =
-              route?.type === "route" ? pathLocale(ctx, route.path) : i18n.defaultLanguage;
+            const request = getRequest();
+            const route = unstable_parseRouterRequest(request);
+            let path = route?.type === "route" ? route.path : "/404";
+            // client navigations request `/404` itself: in the language of the page they come from
+            const from = URL.parse(request.headers.get("Referer") ?? "")?.pathname;
+            if (path === "/404" && from) path = stripBase(from, ctx.withBase("/")) ?? path;
+            const lang = pathLocale(ctx, path);
             const Page = notFoundPages.get(lang) ?? notFoundPages.get(i18n.defaultLanguage);
             return (
               <Root lang={lang}>

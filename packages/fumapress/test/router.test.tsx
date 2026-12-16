@@ -502,8 +502,9 @@ describe("createPages", () => {
   });
 
   it("shows the not found page in the language of the URL", async () => {
-    const notFound = (url: string) => {
-      recorded.request = new Request(new URL(url, "http://localhost"));
+    const notFound = (url: string, from = "") => {
+      const headers = { Referer: from && `http://localhost${from}` };
+      recorded.request = new Request(new URL(url, "http://localhost"), { headers });
       const root = (route("/404").component as FC)({}) as { props: { lang: string } };
       return root.props.lang;
     };
@@ -513,6 +514,9 @@ describe("createPages", () => {
     expect(notFound("/cn/missing")).toBe("cn");
     expect(notFound("/en/missing")).toBe("en");
     expect(notFound("/cnx/missing")).toBe("en");
+    // a client navigation from a page
+    expect(notFound("/404", "/cn/docs")).toBe("cn");
+    expect(notFound("/404")).toBe("en");
 
     await routes([dynamicApi], undefined, hidden);
     expect(route("/404").render).toBe("dynamic");
