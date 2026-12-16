@@ -347,8 +347,8 @@ import { HomeLayout } from "fumadocs-ui/layouts/home";
 renderPage(props) {
   const { renderDefault } = props;
   // the Home Layout takes these props, the others are for docs layouts
-  const { nav, links, githubUrl, i18n, themeSwitch, searchToggle } = props.layoutProps;
-  const home = { nav, links, githubUrl, i18n, themeSwitch, searchToggle };
+  const { nav, links, githubUrl, themeSwitch, searchToggle } = props.layoutProps;
+  const home = { nav, links, githubUrl, themeSwitch, searchToggle };
   switch (props.type) {
     case "blog":
     case "blog.index":

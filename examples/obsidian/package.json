@@ -11,20 +11,20 @@
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
-    "fumadocs-core": "^16.20.0",
-    "fumadocs-obsidian": "^1.2.5",
-    "fumadocs-ui": "npm:@fumadocs/base-ui@^16.20.0",
+    "fumadocs-core": "^17.0.1",
+    "fumadocs-obsidian": "^1.2.7",
+    "fumadocs-ui": "^17.0.1",
     "fumapress": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.3"
   }
 }

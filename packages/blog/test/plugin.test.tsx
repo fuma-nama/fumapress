@@ -28,11 +28,11 @@ const pages = [
   page("docs", "index.mdx"),
   page("blog", "blog/old.mdx", {
     date: "2026-01-01",
-    tags: ["News", "Release Notes"],
+    tags: ["News", "news", "Release Notes"],
     authors: ["fuma"],
   }),
   page("blog", "blog/new.mdx", { date: "2026-02-01", tags: ["news"], image: "/cover.png" }),
-  page("blog", "blog/new.cn.mdx", { date: "2026-02-01", tags: ["新闻"] }),
+  page("blog", "blog/new.cn.mdx", { date: "2026-02-01", tags: ["新闻", "C#", "CI/CD"] }),
   page("news", "news/hello.mdx", { date: "2025-01-01", tags: ["news"] }),
 ];
 
@@ -112,7 +112,8 @@ describe("blogPlugin", () => {
       { path: "/blog/tags", staticPaths: undefined },
       { path: "/blog/tags/[tag]", staticPaths: ["news", "release-notes"] },
     ]);
-    expect((await views("cn"))[2]?.staticPaths).toEqual(["新闻"]);
+    // `#` and `/` would end the path of a static page
+    expect((await views("cn"))[2]?.staticPaths).toEqual(["新闻", "c-", "ci-cd"]);
   });
 
   it("follows `paths`", async () => {

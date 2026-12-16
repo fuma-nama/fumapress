@@ -219,25 +219,7 @@ async function runBuild() {
     configFile: false,
     plugins: [combinedPlugins(config)],
   });
-  // Waku's static-build plugin prerenders pages through this hook
-  (globalThis as Record<string, unknown>).__WAKU_START_PREVIEW_SERVER__ = () =>
-    startPreviewServer(config);
   await builder.buildApp();
-}
-
-async function startPreviewServer(config: Required<Config>) {
-  const server = await vite.preview({
-    configFile: false,
-    plugins: [combinedPlugins(config)],
-  });
-
-  return {
-    baseUrl: server.resolvedUrls!.local[0],
-    middlewares: {
-      use: (fn: never) => server.middlewares.use(fn),
-    },
-    close: () => server.close(),
-  };
 }
 
 async function runStart() {

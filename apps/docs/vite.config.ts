@@ -37,7 +37,7 @@ export default defineConfig({
           rehypePlugins: (plugins) => [
             () =>
               rehypeCodeFromHighlighter(({ transformers }) =>
-                highlighter.override({ shikiTransformers: transformers }),
+                highlighter.override({ transformers }),
               ),
             ...plugins,
           ],

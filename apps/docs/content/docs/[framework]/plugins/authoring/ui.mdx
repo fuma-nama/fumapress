@@ -165,8 +165,8 @@ export default app.config({
       const { renderDefault } = props;
       if (props.type === "reviews") {
         // the Home Layout takes these props, the others are for docs layouts
-        const { nav, links, githubUrl, i18n, themeSwitch, searchToggle } = props.layoutProps;
-        const home = { nav, links, githubUrl, i18n, themeSwitch, searchToggle };
+        const { nav, links, githubUrl, themeSwitch, searchToggle } = props.layoutProps;
+        const home = { nav, links, githubUrl, themeSwitch, searchToggle };
         return (
           <HomeLayout {...home}>
             <h1>

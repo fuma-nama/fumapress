@@ -86,7 +86,7 @@ A dynamic source with `staleTime`, in milliseconds, is read again once that time
 createPress({ ...notion.dynamicSource(), staleTime: 60_000 });
 ```
 
-Its pages rendered on demand, with their `.md` files and Open Graph images, have the same time as `s-maxage` in their `Cache-Control` header, so a CDN keeps them that long. Without `staleTime`, Fumapress sets no `Cache-Control`.
+Its pages rendered on demand, with their `.md` files and Open Graph images, have the same time as `s-maxage` in their `Cache-Control` header, so a CDN keeps them that long. <show when={props.framework === "waku"}>Without `staleTime`, the pages have `private, no-store`, so a CDN doesn't keep them, and the files have no `Cache-Control`.</show><show when={props.framework === "astro"}>Without `staleTime`, Fumapress sets no `Cache-Control`.</show>
 
 <show when={props.framework === "waku"}>
 
@@ -132,7 +132,11 @@ npx wrangler deploy
 
 Workers Builds doesn't expose the site URL, so set [`site.baseUrl`](./configuration.mdx#url).
 
-The build generates a `wrangler.jsonc`, unless your project has a Wrangler config. In your own config, keep `html_handling: "drop-trailing-slash"`, and set `assets.directory` to `./dist/public` when nothing needs a server.
+The build generates a `wrangler.jsonc`, unless your project has a Wrangler config. In your own config:
+
+- Keep `html_handling: "drop-trailing-slash"` in `assets`.
+- Add `nodejs_compat` to `compatibility_flags`, which [API pages](./plugins/api-docs.mdx) need.
+- When nothing needs a server, leave out `main` and `assets.binding`. Set `assets.directory` to `./dist/public` and `assets.not_found_handling` to `"404-page"`.
 
 <Callout type="warn">
   Open Graph images rendered on demand can exceed the 10 ms of CPU time per request on the Workers

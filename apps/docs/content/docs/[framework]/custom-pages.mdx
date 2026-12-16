@@ -100,8 +100,8 @@ export default async function Layout({
 }: WakuRouteProps<typeof app> & { children: ReactNode }) {
   const layoutProps = await getPressContext<typeof app>().getLayoutProps({ lang });
   // the Home Layout takes these props, the others are for docs layouts
-  const { nav, links, githubUrl, i18n, themeSwitch, searchToggle } = layoutProps;
-  const home = { nav, links, githubUrl, i18n, themeSwitch, searchToggle };
+  const { nav, links, githubUrl, themeSwitch, searchToggle } = layoutProps;
+  const home = { nav, links, githubUrl, themeSwitch, searchToggle };
 
   return <HomeLayout {...home}>{children}</HomeLayout>;
 }
@@ -153,8 +153,8 @@ export function getConfig() {
 
 type Props = WakuRouteProps<typeof app, "/showcase/[slug]">;
 
-export default function Showcase({ slug }: Props) {
-  const item = items[slug];
+export default function Showcase({ params }: Props) {
+  const item = items[params.slug];
   if (!item) return null;
 
   return (
@@ -309,10 +309,15 @@ export function Nav() {
 
 Use `Link` rather than `<a>`, so that [link validation](./plugins/link-validation.mdx) can check it.
 
-In a server component, redirect or show the not found page with `fumapress/router`:
+In a page rendered on demand, redirect or show the not found page with `fumapress/router`:
 
 ```tsx title="src/pages/secret.tsx"
+import type { WakuRouteConfig } from "fumapress";
 import { notFound, redirect } from "fumapress/router";
+
+export function getConfig() {
+  return { render: "dynamic" } satisfies WakuRouteConfig;
+}
 
 export default function Page() {
   if (!isSignedIn()) redirect("/login");

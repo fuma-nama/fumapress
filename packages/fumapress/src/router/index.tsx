@@ -19,6 +19,7 @@ import {
 } from "@fumapress/core";
 import {
   createPressContext,
+  expandRoute,
   matchRoute,
   methods,
   notFoundView,
@@ -33,13 +34,13 @@ import {
 } from "@fumapress/core/runtime";
 import { HomeShell } from "@fumapress/core/ui/home";
 import { renderRoute } from "fumadocs-core/server";
-import { unstable_parseRequest } from "waku/minimal/server";
+import { unstable_cancelRender, unstable_parseRequest } from "waku/minimal/server";
 import {
   getRequest,
+  requestNotFound,
+  requestRedirect,
   unstable_formatRouterRequest,
-  unstable_notFound,
   unstable_parseRouterRequest,
-  unstable_redirect,
   type CreateApi,
   type CreateInterceptor,
   type CreateRoot,
@@ -51,7 +52,7 @@ import type { ApiContext } from "waku/router";
 import type { MiddlewareHandler } from "hono";
 import stylesInline from "virtual:fumapress/css?inline";
 import stylesHref from "virtual:fumapress/css?url";
-import { decodePathname, joinPaths } from "@/lib/pathname";
+import { decodePathname, decodeStaticPaths, joinPaths } from "@/lib/pathname";
 import { PressProvider } from "@/components/provider";
 import { Preload } from "@/components/preload";
 import { getPageTreeFiles, pageTreePlugin } from "@/router/page-tree";
@@ -81,14 +82,18 @@ export interface WakuRouteConfig {
   autoI18n?: boolean;
 }
 
-/** props of custom pages and layouts: `WakuRouteProps<typeof app, "/showcase/[slug]">` types the params of the path */
-export type WakuRouteProps<A extends Press<any, any> = Press, Path extends string = string> = {
-  /** the rendered path, without the base path */
+/** props of custom pages and layouts: `WakuRouteProps<typeof app, "/showcase/[slug]">` types the `params` of the path */
+export interface WakuRouteProps<A extends Press<any, any> = Press, Path extends string = string> {
+  /** the rendered path as in the URL, without the base path. Layouts don't get it */
   path: string;
   lang: PressLang<A>;
-} & (string extends Path
-  ? { [param: string]: string | string[] | undefined }
-  : ApiContext<Path>["params"]);
+  /** the route params, decoded */
+  params: string extends Path
+    ? { [param: string]: string | string[] | undefined }
+    : ApiContext<Path>["params"];
+  /** the query string of a page rendered on demand, without the `?` */
+  query?: string;
+}
 
 /** custom routes and the ones of `waku.createPages`, `WakuPageOptions<typeof app>` types `lang` */
 export interface WakuPageOptions<A extends Press<any, any> = Press> extends Omit<
@@ -209,10 +214,11 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
     return renderHeadTags(await tags);
   }
 
-  async function ContentPage({ slugs, lang }: { slugs: string[]; lang?: string }) {
-    const url = joinPaths(ctx.localizePath(lang, "/"), ...slugs);
-    const page = (await ctx.getLoader()).getPageByUrl(url, lang);
-    if (!page) unstable_notFound();
+  async function ContentPage({ path, lang }: { path: string; lang?: string }) {
+    const loader = await ctx.getLoader();
+    // the slugs of sources can be text, like `日本`
+    const page = loader.getPageByUrl(path, lang) ?? loader.getPageByUrl(decodePathname(path), lang);
+    if (!page) notFound();
 
     return (
       <>
@@ -225,14 +231,14 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
   /** `path` as the router passes it, encoded */
   async function viewPage(route: ServedRoute<WakuAppShape>, path: string) {
     const { view, lang } = route;
-    const params = matchRoute(route.path, path);
+    const params = matchRoute(decodePathname(route.path), path);
     const out =
       view &&
       params &&
       (await (view.render === "dynamic"
         ? view.view(params, { lang, request: getRequest() })
         : view.view(params, { lang })));
-    if (!out) unstable_notFound();
+    if (!out) notFound();
 
     return (
       <>
@@ -372,14 +378,13 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
         if (plugins.some((plugin) => plugin.build)) global.LINK_SSG_CONTEXT = { links };
         await build(utils, ...args);
         global.LINK_SSG_CONTEXT = undefined;
-        // like `static: true` of a platform adapter, whose build enhancer reads it after the build: no function to deploy
+        // like `static: true` of a platform adapter, whose build enhancers read it after the build: no function to deploy.
+        // They read the options of the entry, the build can get a copy, like on Cloudflare
         const [buildOptions] = args;
-        if (
-          buildOptions &&
-          !hasDynamicRoute &&
-          !ctx.listedPlugins.some((plugin) => plugin.middleware)
-        )
-          buildOptions.serverless = false;
+        if (!hasDynamicRoute && !ctx.listedPlugins.some((plugin) => plugin.middleware)) {
+          for (const shared of [buildOptions, out.buildOptions])
+            if (shared) Object.assign(shared, { serverless: false });
+        }
         if (buildOptions?.serverless === false) warnUnservedMiddleware(ctx);
 
         await ctx.build({
@@ -428,7 +433,7 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
         /** the Waku page of a route, once core picked it */
         const wakuPages = new Map<
           object,
-          (route: ServedRoute<WakuAppShape>) => { component: FC<WakuRouteProps> }
+          (route: ServedRoute<WakuAppShape>) => { component?: FC<WakuRouteProps> }
         >();
         /** with i18n, the page at `/404` of each language: Waku only renders `/404` for unknown URLs */
         const notFoundPages = new Map<string | undefined, FC<WakuRouteProps>>();
@@ -438,16 +443,17 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
 
         function createPage(plugin: PluginInfo | undefined, page: WakuPageOptions) {
           const {
-            path,
             lang,
             component,
-            staticPaths,
             render = "static",
             exactPath,
             slices,
             unstable_sourceFile,
             data,
           } = page;
+          // Waku encodes the text of paths for the URL
+          const path = decodePathname(page.path);
+          const staticPaths = page.staticPaths && decodeStaticPaths(page.staticPaths);
           const Page = component as FC<WakuRouteProps>;
           const input: PageRouteInput<WakuAppShape> = {
             path,
@@ -457,8 +463,11 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
             exactPath,
             data,
             plugin,
-            markdown: (path, params) =>
-              renderRoute(createElement(Page, { ...params, path, lang } as WakuRouteProps)),
+            markdown(path, params) {
+              // encoded like the path that Waku passes
+              const { pathname } = new URL(path, "http://localhost");
+              return renderRoute(<Page path={pathname} params={params} lang={lang} />);
+            },
           };
           runtimeRoutes.push(input);
           wakuPages.set(input, (route) => ({
@@ -468,12 +477,15 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
             exactPath,
             slices,
             unstable_sourceFile,
-            component: (props: WakuRouteProps) => (
-              <>
-                <Head tags={ctx.getHead({ lang, route, path: decodePathname(props.path) })} />
-                <Page {...props} lang={lang} />
-              </>
-            ),
+            // Waku removes the code of static pages after the build, and skips their routes: the files are left to serve
+            component:
+              (component as FC<never> | undefined) &&
+              ((props: WakuRouteProps) => (
+                <>
+                  <Head tags={ctx.getHead({ lang, route, path: decodePathname(props.path) })} />
+                  <Page {...props} lang={lang} />
+                </>
+              )),
           }));
         }
 
@@ -481,7 +493,7 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
           plugin: PluginInfo | undefined,
           { path, lang, component, render = "static", unstable_sourceFile }: WakuLayoutOptions,
         ) {
-          const fullPath = joinPaths(langBase(lang), path);
+          const fullPath = joinPaths(langBase(lang), decodePathname(path));
           if (!plugin) ownLayouts.add(fullPath);
           else if (ownLayouts.has(fullPath)) return;
           const Layout = component as FC<{ lang?: string }>;
@@ -532,24 +544,18 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
           if (!i18n && route.path === "/404") hasNotFound = true;
           const page = input && wakuPages.get(input)?.(route);
           // with i18n, the pages and views at `/404` are rendered by the 404 page in the language of the URL
-          if (page && i18n && route.path === ctx.localizePath(lang, "/404"))
+          if (page?.component && i18n && route.path === ctx.localizePath(lang, "/404"))
             notFoundPages.set(lang ?? i18n.defaultLanguage, page.component);
           else if (page) waku.createPage(page as never);
           // the view of the default language at `/404` with a hidden locale, the 404 page renders it
           if (!view || (i18n && route.path === "/404")) continue;
           waku.createPage({
             render: route.render,
-            path: joinPaths(langBase(route.lang), view.path),
-            staticPaths: view.staticPaths,
+            path: joinPaths(langBase(route.lang), decodePathname(view.path)),
+            staticPaths: view.staticPaths && decodeStaticPaths(view.staticPaths),
             component: (props: WakuRouteProps) => viewPage(route, props.path),
           } as never);
         }
-
-        // Waku refuses a static route after a dynamic one on a path
-        for (const route of apiRoutes)
-          if (route.render === "static") createApiRoute(waku.createApi, route);
-        for (const route of apiRoutes)
-          if (route.render === "dynamic") createApiRoute(waku.createApi, route);
 
         const contentRender = ctx.getContentRender();
 
@@ -560,11 +566,21 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
           // pages are served at their URL, which the `url` option of the loader can change
           const path = stripBase(page.url, ctx.localizePath(page.locale, "/"));
           if (path === undefined) continue;
-          const slugs = path.split("/").filter((segment) => segment.length > 0);
+          const text = decodePathname(path);
+          // Waku refuses them in static paths, and reads `[` as a param
+          const refused = /[%^|?#\\[]/.exec(text);
+          if (refused)
+            throw new Error(
+              `[Fumapress] "${page.path}" can't be prerendered with "${refused[0]}" in its path. Rename the file, or render its source on demand.`,
+            );
+          const slugs = text.split("/").filter((segment) => segment.length > 0);
           const list = slugsByLang.get(page.locale);
           if (list) list.push(slugs);
           else slugsByLang.set(page.locale, [slugs]);
         }
+
+        for (const route of apiRoutes) createApiRoute(waku.createApi, route);
+
         const createLangRoot = (path: string, lang: string) =>
           waku.createLayout({
             render: "static",
@@ -580,9 +596,7 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
           const base = langBase(lang);
           if (lang) createLangRoot(base, lang);
           const path = joinPaths(base, "/[...slugs]") as "/[...slugs]";
-          const component = ({ slugs }: { slugs: string[] }) => (
-            <ContentPage slugs={slugs} lang={lang} />
-          );
+          const component = ({ path }: { path: string }) => <ContentPage path={path} lang={lang} />;
           const staticPaths = slugsByLang.get(lang) ?? [];
           if (staticPaths.length > 0 || contentRender === "static")
             waku.createPage({ render: "static", path, staticPaths, component });
@@ -597,7 +611,7 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
             waku.createPage({
               render: "dynamic",
               path: base as "/",
-              component: () => <ContentPage slugs={[]} lang={lang} />,
+              component,
             });
         }
 
@@ -626,7 +640,7 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
             return (
               <Root lang={lang}>
                 {Page ? (
-                  <Page path={ctx.localizePath(lang, "/404")} lang={lang} />
+                  <Page path={ctx.localizePath(lang, "/404")} params={{}} lang={lang} />
                 ) : (
                   notFoundView(ctx, lang).then((route) =>
                     route ? viewPage(route, route.path) : notFoundPage(lang),
@@ -650,7 +664,7 @@ export async function createRouter<A extends Press<any, any>>(press: A): Promise
               render: "dynamic",
               path: "/",
               // the content can change while the server runs
-              component: async () => unstable_redirect(await getHomeUrl(ctx, i18n.defaultLanguage)),
+              component: async () => redirect(await getHomeUrl(ctx, i18n.defaultLanguage)),
             });
           }
         }
@@ -774,24 +788,32 @@ function renderHeadTags(tags: HeadTag[]): ReactNode[] {
 function createApiRoute(createApi: CreateApi, route: ApiRoute) {
   const { path, staticPaths, GET } = route;
   if (route.render === "static") {
-    if (GET)
-      createApi({ render: "static", path, method: "GET", staticPaths, handler: toApi(path, GET) });
+    if (!GET) return;
+    // a route per path: an API on a pattern takes it from the pages on it, like `/[...slugs]` of the content
+    for (const { pathname, params } of expandRoute(path, staticPaths).pages) {
+      const context = { params: matchRoute(path, pathname) ?? params };
+      createApi({
+        render: "static",
+        path: decodePathname(pathname),
+        method: "GET",
+        handler: async (request) => GET(request, context),
+      });
+    }
     return;
   }
 
   const handlers: Record<string, ReturnType<typeof toApi>> = {};
   for (const method of methods) {
     const handler = route[method];
-    if (handler) handlers[method] = toApi(path, handler);
+    if (handler) handlers[method] = toApi(handler);
   }
-  if (route.ALL) handlers.all = toApi(path, route.ALL);
-  createApi({ render: "dynamic", path, handlers });
+  if (route.ALL) handlers.all = toApi(route.ALL);
+  createApi({ render: "dynamic", path: decodePathname(path), handlers });
 }
 
-/** Waku handlers return a promise, and get the params encoded like the URL */
-function toApi(path: string, handler: RouteHandler) {
-  return async (request: Request, { params }: { params: RouteParams }) =>
-    handler(request, { params: matchRoute(path, new URL(request.url).pathname) ?? params });
+/** Waku handlers return a promise */
+function toApi(handler: RouteHandler) {
+  return async (request: Request, context: { params: RouteParams }) => handler(request, context);
 }
 
 /** the site has no root layout at `/`, so the page is a document of its own */
@@ -813,5 +835,14 @@ function RedirectDocument({ to }: { to: string }) {
   );
 }
 
-/** forward Waku.js router primitives */
-export { unstable_notFound as notFound, unstable_redirect as redirect } from "waku/router/server";
+/** stop rendering and show the not found page, in components rendered on demand and server functions */
+export function notFound(): never {
+  requestNotFound();
+  unstable_cancelRender();
+}
+
+/** stop rendering and redirect to a path of the app or an absolute URL, in components rendered on demand and server functions */
+export function redirect(...args: Parameters<typeof requestRedirect>): never {
+  requestRedirect(...args);
+  unstable_cancelRender();
+}

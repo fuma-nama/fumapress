@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /** common subset of the Cloudflare and Netlify adapters' build options */
@@ -23,8 +23,15 @@ export default async function buildEnhancer(
     // Waku's enhancers generate `wrangler.jsonc` and `netlify.toml` when the project has none
     const hadWranglerConfig = wranglerConfigs.some(existsSync);
     const hadNetlifyConfig = existsSync("netlify.toml");
+
+    // a failed build would leave an incomplete config, which the next one takes for the project's own. On exit: errors of
+    // pages end the process without rejecting the build
+    const generated = path.resolve("wrangler.jsonc");
+    const discard = () => rmSync(generated, { force: true });
+    if (!hadWranglerConfig) process.once("exit", discard);
     await build(utils, options);
     postBuild(options, hadWranglerConfig, hadNetlifyConfig);
+    process.off("exit", discard);
   };
 }
 
@@ -69,7 +76,14 @@ function postBuild(
     if (!existsSync(file)) continue;
     const config = JSON.parse(readFileSync(file, "utf-8"));
     if (FUMAPRESS_BASE_PATH !== "/") config.assets.base_path = FUMAPRESS_BASE_PATH.slice(0, -1);
-    if (!serverless) config.assets.not_found_handling = "404-page";
+    // Waku's `nodejs_als` lacks modules that dependencies import, like `node:path` in `fumadocs-openapi`
+    if (!hadWranglerConfig) config.compatibility_flags = ["nodejs_compat"];
+    if (!serverless) {
+      config.assets.not_found_handling = "404-page";
+      // Waku adds the Worker before the build knows that the site has none
+      delete config.main;
+      delete config.assets.binding;
+    }
     writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
   }
 }

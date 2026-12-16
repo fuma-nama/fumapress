@@ -1,11 +1,11 @@
-import type { Plugin } from "vite";
+import type { Plugin, ResolvedConfig } from "vite";
 import { crawlFrameworkPkgs } from "@fumapress/core/runtime/vite";
 import { unstable_resolveConfig as resolveWakuConfig } from "waku/vite-plugins";
 import { lucideImports } from "./lib/lucide";
 import { fileURLToPath } from "node:url";
-import { readFileSync, realpathSync } from "node:fs";
+import { copyFileSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import * as r from "resolve.exports";
 
 export interface WakuPressOptions {
@@ -76,6 +76,7 @@ export default function press(options?: WakuPressOptions): Plugin[] {
     core(options),
     ...wakuCompat(),
     lucideImports(),
+    packagesOnWorkers(options),
     takumiOnWorkers(options),
     // see https://github.com/wakujs/waku/issues/2092
     { name: "waku:vite-plugins:fs-router-typegen" },
@@ -215,6 +216,84 @@ function exportOf(pkg: Pkg, subpath: string, conditions: readonly string[]): str
   return target && path.join(pkg.dir, target);
 }
 
+function isOnWorkers(options?: WakuPressOptions): boolean {
+  return (options?.adapter ?? getDefaultAdapter()) === "waku/adapters/cloudflare";
+}
+
+/**
+ * Packages whose default build can't run in a bundle for Workers: `yaml` (API specs, Obsidian vaults) and `@vercel/oidc`
+ * (AI Gateway) `require()` modules of Node.js, `@pierre/highlights` compiles WebAssembly from bytes.
+ */
+const workerPackages = /^(yaml|@vercel\/oidc|@pierre\/highlights)(\/.+)?$/;
+
+/** use the builds of `workerPackages` for Workers or browsers, with their WebAssembly modules as files */
+function packagesOnWorkers(options?: WakuPressOptions): Plugin {
+  const wasmFiles = new Set<string>();
+  // of the RSC bundle, which the SSR bundle shares
+  const assetsDir = (config: ResolvedConfig) =>
+    path.resolve(config.root, (config.environments.rsc ?? config).build.outDir, "assets");
+
+  return {
+    name: "fumapress:packages-workers",
+    enforce: "pre",
+    apply: (_, { command }) => command === "build" && isOnWorkers(options),
+    configResolved() {
+      // Waku's build prerenders with the same bundle in Node.js, which doesn't import WebAssembly modules like Workers do
+      registerHooks({
+        load(url, context, next) {
+          if (!url.endsWith(".wasm")) return next(url, context);
+          const source = `import { readFileSync } from "node:fs";
+export default new WebAssembly.Module(readFileSync(new URL(import.meta.url)));`;
+          return { format: "module", shortCircuit: true, source };
+        },
+      });
+    },
+    resolveId: {
+      filter: { id: [workerPackages, /^\.\/.+\.wasm$/] },
+      async handler(source, importer, resolveOptions) {
+        if (this.environment.config.consumer === "client") return;
+        const real = await this.resolve(source, importer, { ...resolveOptions, skipSelf: true });
+        if (!real || real.external) return real;
+        if (source.endsWith(".wasm")) {
+          if (!real.id.includes("/@pierre/highlights/")) return real;
+          wasmFiles.add(real.id);
+          return { id: `fumapress:wasm/${path.basename(real.id)}`, external: true };
+        }
+
+        const [, name, subpath = ""] = workerPackages.exec(source)!;
+        const [dir] = real.id.match(new RegExp(`^.*/node_modules/${name}(?=/)`)) ?? [];
+        if (!dir) return real;
+        const { packageJson } = readPkg(path.join(dir, "package.json"));
+        // all languages of `@pierre/highlights` are in one module, smaller than a module per language
+        const entry = `.${subpath.replace(/^\/langs\/.+/, "/langs")}`;
+        const exportOptions = { browser: true, conditions: ["workerd"] };
+        const [target] = r.exports(packageJson, entry, exportOptions) ?? [];
+        return target ? path.posix.join(dir, target) : real;
+      },
+    },
+    transform(code, id) {
+      // the modules of languages have a default export
+      if (id.endsWith("/@pierre/highlights/dist/langs.workerd.js"))
+        return { code: `${code}\nexport default langs[0];`, map: null };
+      // the URL is undefined in Workers, like for `fdir` of Obsidian vaults, which only loads an optional module with it
+      const url = "createRequire(import.meta.url";
+      if (code.includes(url))
+        return { code: code.replaceAll(url, `${url} ?? "file:///"`), map: null };
+    },
+    renderChunk(code, chunk) {
+      if (!code.includes("fumapress:wasm/")) return;
+      const { config } = this.environment;
+      const file = path.resolve(config.root, config.build.outDir, chunk.fileName);
+      const dir = path.relative(path.dirname(file), assetsDir(config)).replaceAll("\\", "/");
+      return code.replaceAll("fumapress:wasm/", `./${dir && `${dir}/`}`);
+    },
+    writeBundle() {
+      const dir = assetsDir(this.environment.config);
+      for (const file of wasmFiles) copyFileSync(file, path.join(dir, path.basename(file)));
+    },
+  };
+}
+
 /**
  * Workers can only render images with the WebAssembly build of `takumi-js`, and Waku's build imports the same bundle in
  * Node.js, which can't import WebAssembly modules: each runtime imports its backend on demand.
@@ -227,7 +306,7 @@ function takumiOnWorkers(options?: WakuPressOptions): Plugin {
   return {
     name: "fumapress:takumi-workers",
     enforce: "pre",
-    apply: () => (options?.adapter ?? getDefaultAdapter()) === "waku/adapters/cloudflare",
+    apply: () => isOnWorkers(options),
     async resolveId(source, importer, resolveOptions) {
       if (!importer || this.environment.mode !== "build") return;
       if (source === "#backend" && importer.includes("/takumi-js/"))

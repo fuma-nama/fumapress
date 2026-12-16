@@ -390,6 +390,24 @@ describe("getHead", () => {
       alternate("x-default", "https://example.com/en/about"),
     ]);
   });
+
+  it("encodes the characters that would end the path of a framework page", async () => {
+    const ctx = await createSite({ i18n });
+    const translations = [
+      { lang: "en", path: "/en/tags/c#" },
+      { lang: "cn", path: "/cn/tags/c#" },
+    ];
+    const route: PageRoute = {
+      path: "/cn/tags/[tag]",
+      lang: "cn",
+      render: "dynamic",
+      data: {},
+      pages: [{ path: "/cn/tags/c#", translations, params: { tag: "c#" } }],
+    };
+    const tags = await ctx.getHead({ lang: "cn", route, path: "/cn/tags/c#" });
+    expect(tags).toContainEqual(link("canonical", "https://example.com/cn/tags/c%23"));
+    expect(tags).toContainEqual(alternate("en", "https://example.com/en/tags/c%23"));
+  });
 });
 
 describe("getHead of content pages", () => {

@@ -17,14 +17,11 @@ Fumapress 2 needs Node.js 24 or later. Update Fumapress, Fumadocs, React and Vit
 
 ```npm
 npm i fumapress@latest react@latest react-dom@latest
-npm i fumadocs-core@latest fumadocs-mdx@latest
-npm i fumadocs-ui@npm:@fumadocs/base-ui@latest
+npm i fumadocs-core@latest fumadocs-ui@latest fumadocs-mdx@latest
 npm i vite@latest -D
 ```
 
-Fumapress 2 needs the Base UI build of Fumadocs UI, which the third line installs as `fumadocs-ui`. Coming from the Radix UI build, your own code only changes where it passes Radix props like `asChild` to Fumadocs UI components.
-
-Fumadocs MDX 16 has its own [upgrade guide](https://fumadocs.dev/blog/mdx-v16).
+[Fumadocs 17](https://fumadocs.dev/blog/v17) and [Fumadocs MDX 16](https://fumadocs.dev/blog/mdx-v16) have their own upgrade guides. Fumadocs UI now uses Base UI instead of Radix UI, so check your code for Radix props like `asChild`, and your CSS for `data-state` selectors.
 
 Fumapress 2 installs `@fumapress/core`, and some plugins moved to `@fumapress/*`, like `@fumapress/blog`. If your package manager holds back new releases, like with the `minimumReleaseAge` setting of pnpm, exclude `@fumapress/*` from it.
 
@@ -341,7 +338,14 @@ export function getConfig() {
   // [!code ++]
   } satisfies WakuRouteConfig;
 }
+
+// [!code --]
+export default function Showcase({ slug }: RouteProps) {
+// [!code ++]
+export default function Showcase({ params }: WakuRouteProps<typeof app, "/showcase/[slug]">) {
 ```
+
+Pages and layouts now receive the route params in `params`, decoded. Remove your own `decodeURIComponent()`.
 
 `typeof config.$context` is now `typeof app`. Rename `AppContext<...>` to `PressContext<typeof app>`.
 
@@ -350,7 +354,7 @@ export function getConfig() {
 </Accordion>
 <Accordion title="Server entry">
 
-Add the `dispose` line, so that old plugins stop on hot reload. Pin `waku` to the version that Fumapress uses, `1.0.0-rc.4`.
+Add the `dispose` line, so that old plugins stop on hot reload. Pin `waku` to the version that Fumapress uses, `1.0.0-rc.7`.
 
 ```tsx title="src/waku.server.tsx"
 const router = await createRouter(press);
