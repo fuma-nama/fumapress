@@ -275,7 +275,8 @@ function core(options: WakuPressOptions = {}): Plugin {
     },
     configResolved(config) {
       // middleware mode lets SSR tools like `@fumadocs/factory` load `press.config` with the site's Vite plugins
-      if (process.env.VITEST || config.server.middlewareMode) return;
+      if (process.env.VITEST || (config.command === "serve" && config.server.middlewareMode))
+        return;
       if (!config.plugins.some((plugin) => plugin.name === "waku:vite-plugins:environments")) {
         throw new Error(
           "fumapress must run through its own CLI: replace `vite dev`/`vite build` with `fumapress dev`/`fumapress build`.",
@@ -292,6 +293,8 @@ function core(options: WakuPressOptions = {}): Plugin {
       const worker = { build: { rolldownOptions: { platform: "neutral" as const } } };
 
       return {
+        // Without Waku there is no adapter to set Vite's BASE_URL.
+        base: config.server?.middlewareMode ? options.basePath : undefined,
         environments:
           adapter === "waku/adapters/cloudflare" ? { rsc: worker, ssr: worker } : undefined,
         define: {

@@ -1,9 +1,11 @@
 import { realpathSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
-import type { Plugin } from "vite";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createServer, createServerModuleRunner, resolveConfig, type Plugin } from "vite";
 import press from "@/vite";
 
 const wakuPkg = realpathSync(fileURLToPath(import.meta.resolve("waku/package.json")));
@@ -39,17 +41,70 @@ describe("@vitejs/plugin-rsc", () => {
 });
 
 describe("fumapress:core", () => {
-  it("allows Vite middleware mode without Waku, and still refuses plain Vite CLI", () => {
-    const plugin = press().find((item): item is Plugin => item.name === "fumapress:core")!;
-    const resolved = plugin.configResolved as (config: unknown) => void;
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("loads a site's lazy MDX pages in a middleware server without Waku", async ({
+    onTestFinished,
+  }) => {
     vi.stubEnv("VITEST", "");
-    try {
-      expect(() => resolved({ plugins: [], server: { middlewareMode: true } })).not.toThrow();
-      expect(() => resolved({ plugins: [], server: { middlewareMode: false } })).toThrow(
-        "fumapress must run through its own CLI",
-      );
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    const root = await mkdtemp(path.join(import.meta.dirname, "loader-"));
+    onTestFinished(() => rm(root, { recursive: true, force: true }));
+    await writeFile(path.join(root, "intro.mdx"), "---\ntitle: Intro\n---\n\n## Hello");
+    await writeFile(path.join(root, "broken.mdx"), "---\ntitle: Broken\n---\n\n## {unknownTitle}");
+    await writeFile(
+      path.join(root, "press.config.ts"),
+      `
+      import { createPress } from "fumapress";
+      import { defineDocs } from "fumadocs-mdx/macro";
+      const docs = defineDocs({ dir: "." });
+      export default createPress(docs.toFumadocsSource()).plugins({
+        configureLoader() {
+          return { url: (slugs) => this.withBase(slugs.join("/")) };
+        },
+      }).config({});
+    `,
+    );
+    await writeFile(
+      path.join(root, "factory.config.ts"),
+      `
+      import { getLoader } from "fumapress";
+      import press from "./press.config";
+      export default { source: () => getLoader(press) };
+    `,
+    );
+    const server = await createServer({
+      root,
+      configFile: false,
+      plugins: [press({ basePath: "/guide/" }), fumadocsMdx()],
+      mode: "production",
+      logLevel: "silent",
+      server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+      optimizeDeps: { noDiscovery: true },
+    });
+    onTestFinished(() => server.close());
+    const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
+    const { default: config } = await runner.import(path.join(root, "factory.config.ts"));
+    const loader = await config.source();
+    expect(loader.getPage(["intro"]).url).toBe("/guide/intro");
+    await expect(loader.getPage(["intro"]).data.structuredData()).resolves.toMatchObject({
+      headings: [{ content: "Hello" }],
+    });
+    await expect(loader.getPage(["broken"]).data.structuredData()).rejects.toThrow("unknownTitle");
+  });
+
+  it.each(["serve", "build"] as const)("rejects vite %s without Waku", async (command) => {
+    vi.stubEnv("VITEST", "");
+    await expect(
+      resolveConfig(
+        {
+          configFile: false,
+          plugins: [press({ generateViteConfig: false })],
+          server: { middlewareMode: command === "build" },
+        },
+        command,
+      ),
+    ).rejects.toThrow("fumapress must run through its own CLI");
   });
 });

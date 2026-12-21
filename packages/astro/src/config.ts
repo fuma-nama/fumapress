@@ -24,6 +24,18 @@ export function createPress<
   return core.createPress(content, options);
 }
 
+/** A snapshot of the site's content outside the runtime, with the URLs of the Astro config. */
+export function getLoader<C extends AppShape>(
+  press: Press<C, any>,
+): ReturnType<typeof core.getLoader<C>> {
+  const site = import.meta.env?.SITE;
+  const base = import.meta.env?.BASE_URL ?? "/";
+  return core.getLoader(press, {
+    base,
+    baseUrl: site && site.replace(/\/$/, "") + base.replace(/\/$/, ""),
+  });
+}
+
 /** the types of a site and its plugins, the same on every runtime */
 export type {
   AppShape,
@@ -49,7 +61,7 @@ export type {
   SourcePage,
   UIOptions,
 } from "@fumapress/core";
-export { getLoader, recommendedPreset } from "@fumapress/core";
+export { recommendedPreset } from "@fumapress/core";
 
 type OmitEach<P, K extends PropertyKey> = P extends unknown ? Omit<P, K> : never;
 type PickEach<P, K extends PropertyKey> = P extends unknown ? Pick<P, Extract<keyof P, K>> : never;

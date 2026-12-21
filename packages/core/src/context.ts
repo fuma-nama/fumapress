@@ -640,16 +640,26 @@ export async function createPressContext(
   return ctx;
 }
 
-/** loads the Fumadocs content loader of a site, for scripts and tools outside the runtime */
+/**
+ * A snapshot of the site's content for scripts and tools. Runs the site's plugins and explicit preset,
+ * without the runtime's defaults. The plugin signal aborts once the snapshot is ready or loading fails.
+ */
 export async function getLoader<C extends AppShape>(
   press: Press<C, any>,
+  urls?: Pick<PressRuntime, "base" | "baseUrl">,
 ): Promise<LoaderOutput<InferLoaderConfig<C>>> {
-  const ctx = await createPressContext(press, {
-    base: "/",
-    preset: () => [],
-    defaults: [],
-    signal: new AbortController().signal,
-    isClientReference: () => false,
-  });
-  return ctx.getLoader();
+  const controller = new AbortController();
+  try {
+    const ctx = await createPressContext(press, {
+      base: urls?.base ?? "/",
+      baseUrl: urls?.baseUrl,
+      preset: () => [],
+      defaults: [],
+      signal: controller.signal,
+      isClientReference: () => false,
+    });
+    return await ctx.getLoader();
+  } finally {
+    controller.abort();
+  }
 }

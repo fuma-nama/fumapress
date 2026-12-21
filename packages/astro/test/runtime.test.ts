@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Plugin } from "@fumapress/core";
-import { createPress } from "@/config";
+import { createPress, getLoader } from "@/config";
 import type { TestSite } from "./harness";
 
 type AstroValues = typeof import("virtual:fumapress/astro");
@@ -36,6 +36,7 @@ const view = (path: string, type: string, lang?: string) => ({
 
 afterEach(() => {
   globalThis.FUMAPRESS_BUILD = undefined;
+  vi.unstubAllEnvs();
 });
 
 it("renders content on demand with `output: 'server'`", async () => {
@@ -72,6 +73,18 @@ it("warns that the middleware of plugins never runs on a build without an adapte
     [expect.stringContaining('the `middleware` of "guard" never runs')],
   ]);
   warn.mockRestore();
+});
+
+it("uses Astro's site and base for loader plugins outside the runtime", async () => {
+  vi.stubEnv("SITE", "https://example.com/");
+  vi.stubEnv("BASE_URL", "/guide/");
+  const app = createPress({ files: [home] }).plugins({
+    configureLoader() {
+      expect(this.absoluteUrl("/intro")).toBe("https://example.com/guide/intro");
+      return { url: () => this.withBase("/") };
+    },
+  });
+  expect((await getLoader(app)).getPages()[0]?.url).toBe("/guide");
 });
 
 it("has the URL of the Astro config", async () => {

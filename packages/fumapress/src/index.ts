@@ -1,5 +1,6 @@
 export {
   createPress,
+  getLoader,
   getPressContext,
   recommendedPreset,
   type RecommendedPresetOptions,
@@ -17,7 +18,6 @@ export type {
   WakuRouteProps,
 } from "./router";
 export { selectTreeRoot } from "@fumapress/core/page-tree";
-export { getLoader } from "@fumapress/core";
 /** the types of a site and its plugins, the same on every runtime */
 export type {
   AppShape,
