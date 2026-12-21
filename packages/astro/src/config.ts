@@ -49,7 +49,7 @@ export type {
   SourcePage,
   UIOptions,
 } from "@fumapress/core";
-export { recommendedPreset } from "@fumapress/core";
+export { getLoader, recommendedPreset } from "@fumapress/core";
 
 type OmitEach<P, K extends PropertyKey> = P extends unknown ? Omit<P, K> : never;
 type PickEach<P, K extends PropertyKey> = P extends unknown ? Pick<P, Extract<keyof P, K>> : never;

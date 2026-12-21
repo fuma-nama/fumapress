@@ -42,7 +42,7 @@ export {
   type SourcePage,
   type UIOptions,
 } from "./press";
-export type { Context } from "./context";
+export { getLoader, type Context } from "./context";
 export type { HeadEnv, HeadTag, PageAlternate } from "./head";
 export {
   getHomeUrl,

@@ -274,7 +274,8 @@ function core(options: WakuPressOptions = {}): Plugin {
       pressOptions: options,
     },
     configResolved(config) {
-      if (process.env.VITEST) return;
+      // middleware mode lets SSR tools like `@fumadocs/factory` load `press.config` with the site's Vite plugins
+      if (process.env.VITEST || config.server.middlewareMode) return;
       if (!config.plugins.some((plugin) => plugin.name === "waku:vite-plugins:environments")) {
         throw new Error(
           "fumapress must run through its own CLI: replace `vite dev`/`vite build` with `fumapress dev`/`fumapress build`.",

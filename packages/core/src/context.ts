@@ -1,7 +1,7 @@
 import type { PageBody, PluginContext, PluginLoaderOptions } from "fumadocs-core/framework/plugin";
 import type { I18nConfig, SingularTranslationsAPI, TranslationsAPI } from "fumadocs-core/i18n";
 import type { StructuredData } from "fumadocs-core/mdx-plugins/remark-structure";
-import type { _Internal, SourceUnion } from "fumadocs-core/source";
+import type { _Internal, LoaderOutput, SourceUnion } from "fumadocs-core/source";
 import { dynamicLoader, type DynamicLoader } from "fumadocs-core/source/dynamic";
 import type { TOCItemType } from "fumadocs-core/toc";
 import {
@@ -638,4 +638,18 @@ export async function createPressContext(
 
   for (const plugin of plugins) await plugin.configure?.call(ctx);
   return ctx;
+}
+
+/** loads the Fumadocs content loader of a site, for scripts and tools outside the runtime */
+export async function getLoader<C extends AppShape>(
+  press: Press<C, any>,
+): Promise<LoaderOutput<InferLoaderConfig<C>>> {
+  const ctx = await createPressContext(press, {
+    base: "/",
+    preset: () => [],
+    defaults: [],
+    signal: new AbortController().signal,
+    isClientReference: () => false,
+  });
+  return ctx.getLoader();
 }

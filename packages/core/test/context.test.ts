@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, lazy, type ReactElement, type ReactNode } from "react";
 import { defineI18n } from "fumadocs-core/i18n";
 import type { _Internal, PageData, VirtualFile } from "fumadocs-core/source";
-import { createPressContext, type Context, type RuntimeContext } from "@/context";
+import { createPressContext, getLoader, type Context, type RuntimeContext } from "@/context";
 import { wrapRoot } from "@/runtime/render";
 import type { HeadTag } from "@/head";
 import type { AppShape, Plugin, PluginTypes, PresetEntry } from "@/plugin";
@@ -15,12 +15,13 @@ import {
   type PageRouteInput,
   type ViewRoute,
 } from "@/routes";
-import type {
-  ContentPageProps,
-  DefaultPageProps,
-  PressConfig,
-  RenderTarget,
-  ViewPageProps,
+import {
+  createPress,
+  type ContentPageProps,
+  type DefaultPageProps,
+  type PressConfig,
+  type RenderTarget,
+  type ViewPageProps,
 } from "@/press";
 import { takumiPlugin } from "@/plugins/takumi";
 import { DefaultDocs } from "@/ui/docs";
@@ -1578,4 +1579,48 @@ it("keeps the repeated tags of one list, like two site verifications", async () 
     verification("a"),
     verification("b"),
   ]);
+});
+
+it("loads the Fumadocs content loader directly from a press config", async () => {
+  const app = createPress(
+    { docs: { files: [page("docs/intro.mdx")] } },
+    {
+      i18n,
+      loaderPlugins: [
+        {
+          transformPageTree: {
+            file(node) {
+              return { ...node, name: `${String(node.name)}!` };
+            },
+          },
+        },
+      ],
+    },
+  )
+    .plugins({
+      name: "test",
+      configureLoader() {
+        return {
+          plugins: [
+            {
+              transformPageTree: {
+                file(node) {
+                  return { ...node, name: `${String(node.name)}?` };
+                },
+              },
+            },
+          ],
+        };
+      },
+    })
+    .config({ site: { name: "Test" } });
+
+  const loader = await getLoader(app);
+  expect(loader.getPage(["docs", "intro"], "en")?.url).toBe("/en/docs/intro");
+  const tree = loader.getPageTree("en");
+  const folder = tree.children[0];
+  expect(folder && folder.type === "folder" && folder.children[0]).toMatchObject({
+    type: "page",
+    name: "docs/intro.mdx!?",
+  });
 });

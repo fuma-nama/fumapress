@@ -37,3 +37,19 @@ describe("@vitejs/plugin-rsc", () => {
     expect(resolveRsc("build", "@vitejs/plugin-rsc/rsc", from).result).toBeUndefined();
   });
 });
+
+describe("fumapress:core", () => {
+  it("allows Vite middleware mode without Waku, and still refuses plain Vite CLI", () => {
+    const plugin = press().find((item): item is Plugin => item.name === "fumapress:core")!;
+    const resolved = plugin.configResolved as (config: unknown) => void;
+    vi.stubEnv("VITEST", "");
+    try {
+      expect(() => resolved({ plugins: [], server: { middlewareMode: true } })).not.toThrow();
+      expect(() => resolved({ plugins: [], server: { middlewareMode: false } })).toThrow(
+        "fumapress must run through its own CLI",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
