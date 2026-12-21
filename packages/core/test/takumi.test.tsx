@@ -218,10 +218,11 @@ describe("route images", () => {
     const ctx = await pressContext(
       {
         content: { files: [] },
-        site: { baseUrl: "https://example.com" },
+        site: { baseUrl: "https://example.com/docs" },
         plugins: [takumiPlugin()],
       },
       {
+        base: "/docs/",
         routes: [{ path: "/live/[id]", render: "dynamic", data: { ogImage: { title: "Live" } } }],
       },
     );
@@ -231,8 +232,13 @@ describe("route images", () => {
     expect(image?.render).toBe("dynamic");
     expect(await ctx.getHead({ lang: undefined, route, path: "/live/42" })).toContainEqual({
       tag: "meta",
-      attrs: { property: "og:image", content: "https://example.com/_takumi/live/42" },
+      attrs: { property: "og:image", content: "https://example.com/docs/_takumi/live/42" },
     });
+    // Waku passes requests without the base path, Astro with it
+    for (const path of ["/_takumi/live/42", "/docs/_takumi/live/42"]) {
+      const request = new Request(new URL(path, "http://localhost"));
+      expect((await image!.GET!(request, { params: { id: "42" } })).status).toBe(200);
+    }
   });
 
   it("follows the page data: an `ogImage` of `transformPage`, a function called with the params", async () => {
@@ -274,5 +280,15 @@ describe("route images", () => {
       ogImage: { title: "Live 42" },
     });
     expect(image).toHaveBeenCalledWith({ id: "42" });
+
+    // the params can have characters that would end the path
+    await expect(
+      ctx.getHead({ lang: undefined, route: live!, path: "/live/100%#" }),
+    ).resolves.toContainEqual(
+      expect.objectContaining({
+        attrs: { property: "og:image", content: "https://example.com/_takumi/live/100%25%23" },
+      }),
+    );
+    expect(image).toHaveBeenLastCalledWith({ id: "100%#" });
   });
 });

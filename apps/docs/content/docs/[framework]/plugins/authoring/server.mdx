@@ -207,7 +207,9 @@ createPages({ createLayout, createPage }) {
       lang,
       render: "static",
       staticPaths: Object.keys(options.items),
-      component: ({ item }: { item: string }) => <h1>{options.items[item]?.title}</h1>,
+      component: ({ params }: { params: { item: string } }) => (
+        <h1>{options.items[params.item]?.title}</h1>
+      ),
     });
   }
 },

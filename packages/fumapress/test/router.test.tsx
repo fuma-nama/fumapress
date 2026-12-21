@@ -4,8 +4,9 @@ import { Hono } from "hono/tiny";
 import { renderToReadableStream } from "react-dom/server.edge";
 import { createRouter, type WakuRouteFns } from "@/router";
 import { fsRouterFn } from "@/router/fs";
+import { asMarkdown } from "@/markdown";
 import { createPress, getPressContext } from "@/press";
-import type { AppShape, Awaitable, Context, Plugin } from "@fumapress/core";
+import type { AppShape, Awaitable, Context, Plugin, RouteHandler } from "@fumapress/core";
 import { llmsPlugin } from "@fumapress/core/plugins/llms.txt";
 import type { I18nConfig } from "fumadocs-core/i18n";
 import type { _Internal, VirtualFile } from "fumadocs-core/source";
@@ -61,6 +62,8 @@ vi.mock("@vitejs/plugin-rsc/rsc", () => ({
     Object.defineProperty(value, "$$typeof", { value: Symbol.for("react.client.reference") }),
 }));
 
+vi.mock("virtual:vite-rsc-waku/build-metadata", () => ({ buildMetadata: new Map() }));
+
 vi.mock("waku", () => ({
   createPages(fn: (fns: unknown) => Promise<unknown>) {
     recorded.pending = fn(recorded.fns());
@@ -88,10 +91,10 @@ vi.mock("waku/router/server", () => {
       else url.search = query;
       return url;
     },
-    unstable_notFound() {
+    requestNotFound() {
       throw new Error("not found");
     },
-    unstable_redirect(to: string) {
+    requestRedirect(to: string) {
       throw new Error(`redirect:${to}`);
     },
   };
@@ -171,11 +174,11 @@ async function html(route: Route, props: object): Promise<string> {
   return new Response(stream).text();
 }
 
-/** the children of a content page: its head, then the page */
-async function contentPage(path: string, slugs: string[]) {
-  const element = (route(path).component as FC<{ slugs: string[] }>)({ slugs }) as {
-    type: FC<{ slugs: string[]; lang: string }>;
-    props: { slugs: string[]; lang: string };
+/** the children of the content page at `path` of the URL: its head, then the page */
+async function contentPage(pattern: string, path: string) {
+  const element = (route(pattern).component as FC<{ path: string }>)({ path }) as {
+    type: FC<{ path: string; lang: string }>;
+    props: { path: string; lang: string };
   };
   const rendered = (await element.type(element.props)) as { props: { children: unknown[] } };
   return rendered.props.children;
@@ -189,20 +192,42 @@ const Page: FC = () => null;
 const Lang: FC<{ lang?: string }> = ({ lang }) => createElement("p", null, lang);
 
 describe("createPages", () => {
-  it("registers a static API route before a dynamic one on its pattern, Waku refuses the other order", async () => {
-    const GET = () => new Response();
-    await routes([
-      {
-        routes({ createApi }) {
-          createApi({ path: "/og/[...slugs]", GET });
-          createApi({ path: "/og/[...slugs]", render: "static", staticPaths: [["a"]], GET });
-        },
+  it("registers a static API route by path, Waku refuses its pattern next to pages or a dynamic route on it", async () => {
+    const GET: RouteHandler = (_request, { params }) => Response.json(params);
+    const staticPaths = [["a.webp"], ["b", "c%20d.webp"]];
+    const plugin: Plugin = {
+      routes({ createApi }) {
+        createApi({ path: "/[...slugs]", render: "static", staticPaths, GET });
+        createApi({ path: "/og/[...slugs]", GET });
+        createApi({ path: "/og/[...slugs]", render: "static", staticPaths, GET });
       },
+    };
+    await routes([plugin], ({ createApi }) =>
+      createApi({
+        path: "/[file]",
+        render: "static",
+        method: "GET",
+        staticPaths: ["own.json"],
+        handler: async (_request, { params }) => Response.json(params),
+      }),
+    );
+    const apis = recorded.routes.filter(
+      ({ kind, path }) => kind === "api" && !path?.startsWith("/_fumapress/"),
+    ) as (Route & { handler?: (request: Request, context: object) => Promise<Response> })[];
+    expect(apis.map(({ path, render }) => `${render} ${path}`).sort()).toEqual([
+      "dynamic /og/[...slugs]",
+      "static /a.webp",
+      "static /b/c d.webp",
+      "static /og/a.webp",
+      "static /og/b/c d.webp",
+      "static /own.json",
     ]);
-    expect(recorded.routes.filter((route) => route.path === "/og/[...slugs]")).toMatchObject([
-      { render: "static" },
-      { render: "dynamic" },
-    ]);
+    // the params of the pattern, also under a base path
+    const request = new Request("http://localhost/base/og/b/c%20d.webp");
+    const { handler } = apis.find(({ path }) => path === "/og/b/c d.webp")!;
+    expect(await (await handler!(request, { params: {} })).json()).toEqual({
+      slugs: ["b", "c d.webp"],
+    });
   });
 
   it("prefixes every language and renders content through `ui.renderPage`", async () => {
@@ -210,7 +235,7 @@ describe("createPages", () => {
     expect(paths("layout")).toEqual(["/(default)", "/cn", "/en"]);
     expect(paths("page")).toEqual(["/", "/404", "/cn/[...slugs]", "/en/[...slugs]"]);
 
-    const [, page] = await contentPage("/en/[...slugs]", ["guide"]);
+    const [, page] = await contentPage("/en/[...slugs]", "/en/guide");
     expect(page).toBe("en:undefined:guide");
   });
 
@@ -228,7 +253,7 @@ describe("createPages", () => {
       { render: "static", staticPaths: [["guide"]] },
       { render: "dynamic", staticPaths: undefined },
     ]);
-    const [, page] = await contentPage("/[...slugs]", ["status"]);
+    const [, page] = await contentPage("/[...slugs]", "/status");
     expect(page).toBe("undefined:live:status");
   });
 
@@ -246,8 +271,90 @@ describe("createPages", () => {
       { render: "static", staticPaths: [["docs"], ["docs", "index.cn"], ["docs", "guide"]] },
     ]);
 
-    const [, page] = await contentPage("/[...slugs]", ["docs", "guide"]);
+    const [, page] = await contentPage("/[...slugs]", "/docs/guide");
     expect(page).toBe("undefined:undefined:guide");
+  });
+
+  it("gives Waku the text of paths, which it encodes for the URL", async () => {
+    const pages = ["a b", "日本"];
+    const content = {
+      files: [
+        ...pages.map((name): VirtualFile => ({ type: "page", path: `${name}.mdx`, data: {} })),
+        // a source can give slugs as text
+        { type: "page", path: "raw.mdx", slugs: ["한국"], data: {} } satisfies VirtualFile,
+      ],
+    };
+    await routes(
+      [
+        views(({ createView }) =>
+          // the slugs of content pages are encoded
+          createView({
+            path: "/t%20s/[tag]",
+            render: "static",
+            staticPaths: ["a%20b", "c d"],
+            view: () => xView("x"),
+          }),
+        ),
+      ],
+      ({ createPage }) =>
+        createPage({ path: "/own/[...rest]", staticPaths: [["日本", "a%20b"]], component: Page }),
+      undefined,
+      content,
+    );
+    expect(route("/[...slugs]").staticPaths).toEqual([["a b"], ["日本"], ["한국"]]);
+    expect(route("/t s/[tag]").staticPaths).toEqual(["a b", "c d"]);
+    expect(route("/own/[...rest]").staticPaths).toEqual([["日本", "a b"]]);
+
+    const [, page] = await contentPage("/[...slugs]", "/%E6%97%A5%E6%9C%AC");
+    expect(page).toBe("undefined:undefined:%E6%97%A5%E6%9C%AC");
+    const [, raw] = await contentPage("/[...slugs]", "/%ED%95%9C%EA%B5%AD");
+    expect(raw).toBe("undefined:undefined:한국");
+  });
+
+  it("names the content page that can't be prerendered", async () => {
+    const content = (files: unknown) => ({ files }) as _Internal.AnyInput;
+    const page: VirtualFile = { type: "page", path: "docs/100%.mdx", data: { title: "All" } };
+    await expect(routes([], undefined, undefined, content([page]))).rejects.toThrow(
+      `"docs/100%.mdx" can't be prerendered with "%" in its path`,
+    );
+
+    await routes(
+      [],
+      undefined,
+      undefined,
+      content(() => [page]),
+    );
+    const [, rendered] = await contentPage("/[...slugs]", "/docs/100%25");
+    expect(rendered).toBe("undefined:undefined:docs/100%25");
+  });
+
+  it("passes the encoded path and the decoded params, also for Markdown and the 404 page", async () => {
+    const Page: FC<{ path: string; params: object }> = ({ path, params }) => {
+      asMarkdown();
+      return `${path} ${JSON.stringify(params)}`;
+    };
+    await routes(
+      [llmsPlugin({ routes: "all" })],
+      ({ createPage }) => {
+        createPage({ path: "/(fs)/[tag]/x", lang: "cn", staticPaths: ["a b"], component: Page });
+        createPage({ path: "/(fs)/404", lang: "cn", component: Page });
+      },
+      prefixed,
+    );
+    const props = { path: "/cn/a%20b/x", params: { tag: "a b" } };
+    const expected = `${props.path} ${JSON.stringify(props.params)}`;
+    expect(await html(route("/cn/(fs)/[tag]/x"), props)).toContain(
+      expected.replaceAll('"', "&quot;"),
+    );
+
+    const { handler } = route("/cn/a b/x.md") as unknown as {
+      handler: (request: Request) => Promise<Response>;
+    };
+    const response = await handler(new Request("http://localhost/cn/a%20b/x.md"));
+    expect(await response.text()).toBe(expected);
+
+    recorded.request = new Request("http://localhost/cn/nope");
+    expect(await html(route("/404"), {})).toContain("/cn/404 {}");
   });
 
   it("makes custom pages static by default, on any content", async () => {
@@ -284,10 +391,10 @@ describe("createPages", () => {
     expect(paths("page")).toEqual(expect.arrayContaining(["/cn", "/en"]));
 
     const root = recorded.routes.find((route) => route.kind === "page" && route.path === "/cn");
-    const element = (root!.component as FC)({}) as unknown as {
-      props: { slugs: string[]; lang: string };
+    const element = (root!.component as FC<{ path: string }>)({ path: "/cn" }) as unknown as {
+      props: { path: string; lang: string };
     };
-    expect(element.props).toEqual({ slugs: [], lang: "cn" });
+    expect(element.props).toEqual({ path: "/cn", lang: "cn" });
 
     await routes(
       [],
@@ -355,22 +462,6 @@ describe("createPages", () => {
     expect(route("/tags/[tag]").staticPaths).toEqual([["b"]]);
   });
 
-  it("matches views on the encoded path of the router, decoding it once", async () => {
-    const tags: string[] = [];
-    const view = views(({ createView }) =>
-      createView({
-        path: "/tags/[tag]",
-        render: "dynamic",
-        view: ({ tag }) => (tags.push(String(tag)), xView("tag")),
-      }),
-    );
-    await routes([view]);
-    recorded.request = new Request("https://example.com/tags/x");
-    for (const path of ["/tags/100%25", "/tags/a%2Fb", "/tags/a%252Fb"])
-      await html(route("/tags/[tag]"), { path });
-    expect(tags).toEqual(["100%", "a/b", "a%2Fb"]);
-  });
-
   it("gives custom layouts and slices their path and id, a plugin's are skipped", async () => {
     const plugin: Plugin = {
       name: "banner",
@@ -411,8 +502,9 @@ describe("createPages", () => {
   });
 
   it("shows the not found page in the language of the URL", async () => {
-    const notFound = (url: string) => {
-      recorded.request = new Request(new URL(url, "http://localhost"));
+    const notFound = (url: string, from = "") => {
+      const headers = { Referer: from && `http://localhost${from}` };
+      recorded.request = new Request(new URL(url, "http://localhost"), { headers });
       const root = (route("/404").component as FC)({}) as { props: { lang: string } };
       return root.props.lang;
     };
@@ -422,6 +514,9 @@ describe("createPages", () => {
     expect(notFound("/cn/missing")).toBe("cn");
     expect(notFound("/en/missing")).toBe("en");
     expect(notFound("/cnx/missing")).toBe("en");
+    // a client navigation from a page
+    expect(notFound("/404", "/cn/docs")).toBe("cn");
+    expect(notFound("/404")).toBe("en");
 
     await routes([dynamicApi], undefined, hidden);
     expect(route("/404").render).toBe("dynamic");
@@ -742,14 +837,15 @@ describe("build", () => {
     const router = await createRouter(site(plugins, undefined, undefined, config));
     router.createPages(() => {});
     await recorded.pending;
+    const buildOptions = { serverless };
     const entry = router.patchAdapter(
-      () => ({ fetch: async () => new Response(), build: async () => {} }) as never,
+      () => ({ fetch: async () => new Response(), build: async () => {}, buildOptions }) as never,
     )({} as never, {} as never);
-    const options = { serverless };
-    await entry.build({ emitFile: async () => {} } as never, options);
+    // like the build enhancer of Cloudflare: the build gets a copy of the options that enhancers read after it
+    await entry.build({ emitFile: async () => {} } as never, { ...buildOptions });
     const warnings = warn.mock.calls.map(([message]) => String(message));
     warn.mockRestore();
-    return { serverless: options.serverless, warnings };
+    return { serverless: buildOptions.serverless, warnings };
   }
 
   const guard: Plugin = { name: "guard", middleware: (_, next) => next() };
@@ -807,6 +903,22 @@ describe("fsRouterFn", () => {
     );
   });
 
+  it("takes the text of file names", async () => {
+    await routes(
+      [],
+      fsRouterFn({
+        "./pages/a b/日本.tsx": async () => ({ default: Lang }),
+        "./pages/_api/a b/日本.ts": async () => ({ GET: async () => new Response() }),
+        "./pages/[path].tsx": async () => ({
+          default: Lang,
+          getConfig: () => ({ render: "dynamic" }),
+        }),
+      }),
+    );
+    expect(fsPaths("page")).toEqual(["/(fs)/[path]", "/(fs)/a b/日本"]);
+    expect(paths("api")).toContain("/a b/日本");
+  });
+
   it("skips the ignored directories of Waku and registers interceptors", async () => {
     await routes(
       [],
@@ -836,6 +948,18 @@ describe("fsRouterFn", () => {
     expect(route("/(fs)/about").render).toBe("static");
     expect(route("/(fs)/live").render).toBe("dynamic");
     expect(route("/own").render).toBe("dynamic");
+  });
+
+  it("keeps the config of static pages, whose code Waku removes after the build", async () => {
+    const pruned = Object.fromEntries(Object.keys(modules).map((file) => [file, async () => ({})]));
+    await routes([], fsRouterFn(modules), prefixed);
+    const built = fsPaths("page");
+
+    await routes([], fsRouterFn(pruned), prefixed);
+    expect(fsPaths("page")).toEqual(built);
+    expect(route("/cn/(fs)/tags/[tag]").staticPaths).toEqual(["react"]);
+    // Waku skips them, a wrapper of nothing would be an error
+    for (const path of built) expect(route(path).component).toBeUndefined();
   });
 
   it("registers a copy per language with the lang prop", async () => {

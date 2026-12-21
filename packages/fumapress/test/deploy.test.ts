@@ -20,7 +20,13 @@ afterEach(() => {
 
 const generated = {
   name: "app",
-  assets: { directory: "./dist/public", html_handling: "drop-trailing-slash" },
+  main: "./src/waku.server",
+  compatibility_flags: ["nodejs_als"],
+  assets: {
+    binding: "ASSETS",
+    directory: "./dist/public",
+    html_handling: "drop-trailing-slash",
+  },
 };
 
 /** the inner build stands in for Waku's Cloudflare enhancer, which generates `wrangler.jsonc` unless the project has a Wrangler config */
@@ -66,11 +72,8 @@ test("serves the base path from the generated Wrangler configs", async () => {
   await run({ FUMAPRESS_BASE_PATH: "/docs/" });
 
   const assets = { ...generated.assets, base_path: "/docs" };
-  expect(JSON.parse(readFileSync("wrangler.jsonc", "utf-8"))).toEqual({ ...generated, assets });
-  expect(JSON.parse(readFileSync("dist/server/wrangler.json", "utf-8"))).toEqual({
-    ...generated,
-    assets,
-  });
+  expect(JSON.parse(readFileSync("wrangler.jsonc", "utf-8"))).toMatchObject({ assets });
+  expect(JSON.parse(readFileSync("dist/server/wrangler.json", "utf-8"))).toMatchObject({ assets });
 });
 
 test("keeps the project's own _headers", async () => {
@@ -80,19 +83,29 @@ test("keeps the project's own _headers", async () => {
   expect(readFileSync("dist/public/_headers", "utf-8")).toBe("/*\n  X-Custom: 1\n");
 });
 
-test("serves 404.html from the generated Wrangler config with the `static` option of Waku", async () => {
+test("generates a Wrangler config of static assets for a site without a Worker", async () => {
   await run({ serverless: false });
 
+  const { directory, html_handling } = generated.assets;
   expect(JSON.parse(readFileSync("wrangler.jsonc", "utf-8"))).toEqual({
-    ...generated,
-    assets: { ...generated.assets, not_found_handling: "404-page" },
+    name: "app",
+    compatibility_flags: ["nodejs_compat"],
+    assets: { directory, html_handling, not_found_handling: "404-page" },
   });
 });
 
-test("leaves the generated Wrangler config alone with a worker", async () => {
-  await run({ serverless: true });
+test("enables the modules of Node.js in the generated Wrangler configs of a Worker", async () => {
+  mkdirSync("dist/server");
+  writeFileSync("dist/server/wrangler.json", JSON.stringify(generated));
+  await run();
+  const expected = { ...generated, compatibility_flags: ["nodejs_compat"] };
+  expect(JSON.parse(readFileSync("wrangler.jsonc", "utf-8"))).toEqual(expected);
+  expect(JSON.parse(readFileSync("dist/server/wrangler.json", "utf-8"))).toEqual(expected);
 
-  expect(JSON.parse(readFileSync("wrangler.jsonc", "utf-8"))).toEqual(generated);
+  // the project has a config now, Waku copies its flags
+  writeFileSync("dist/server/wrangler.json", JSON.stringify(generated));
+  await run();
+  expect(JSON.parse(readFileSync("dist/server/wrangler.json", "utf-8"))).toEqual(generated);
 });
 
 test("leaves the project's own Wrangler config alone", async () => {
@@ -104,4 +117,30 @@ test("leaves the project's own Wrangler config alone", async () => {
   writeFileSync("wrangler.toml", 'name = "mine"\n');
   await run({ serverless: false });
   expect(existsSync("wrangler.jsonc")).toBe(false);
+});
+
+test("removes the Wrangler config that a failed build generated, not the one of the project", async () => {
+  const listeners = process.listeners("exit");
+  const build = await buildEnhancer(async () => {
+    writeFileSync("wrangler.jsonc", JSON.stringify(generated));
+    throw new Error("failed");
+  });
+  /** what the end of the process does */
+  const exit = () => {
+    for (const listener of process.listeners("exit")) {
+      if (listeners.includes(listener)) continue;
+      listener(1);
+      process.off("exit", listener);
+    }
+  };
+
+  await expect(build(undefined, {} as BuildOptions)).rejects.toThrow("failed");
+  exit();
+  expect(existsSync("wrangler.jsonc")).toBe(false);
+
+  writeFileSync("wrangler.jsonc", "{}");
+  await expect(build(undefined, {} as BuildOptions)).rejects.toThrow("failed");
+  exit();
+  expect(existsSync("wrangler.jsonc")).toBe(true);
+  expect(process.listeners("exit")).toEqual(listeners);
 });

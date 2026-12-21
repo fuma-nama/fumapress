@@ -126,7 +126,7 @@ export function contentSourcePlugin<C extends AppShape = AppShape>({
       if (isCollectionPage(page.data)) return (await page.data.load()).toc;
       return (await render(this, page))?.toc;
     },
-    getPageStructuredData({ data }) {
+    async getPageStructuredData({ data }) {
       if (isPageDataOf<{ structuredData: () => Promise<StructuredData> }>(data, "structuredData"))
         return data.structuredData();
     },

@@ -1,0 +1,11 @@
+---
+title: Fix language links of plugin pages
+date: 2026-12-16T13:53:39.412Z
+packages:
+  "@fumapress/astro":
+    version: 0.3.0
+---
+
+### Fix language links of plugin pages
+
+Plugin pages rendered on demand have their `hreflang` links when a route param contains `#`, `?` or `%`.

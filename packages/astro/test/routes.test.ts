@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type AppShape, type Plugin } from "@fumapress/core";
 import { notFoundView, type PressRuntime, type RuntimeContext } from "@fumapress/core/runtime";
 import { onRequest } from "@/routes/middleware";
-import { fileStaticPaths, pageStaticPaths, serve, serveApi } from "@/routes/shared";
+import { fileStaticPaths, matchView, pageStaticPaths, serve, serveApi } from "@/routes/shared";
 import { pressContext, type TestSite } from "./harness";
 
 const runtime = vi.hoisted(() => ({ ctx: undefined as RuntimeContext | undefined }));
@@ -396,4 +396,22 @@ describe("middleware", () => {
     expect(await (await request("/own", {}, next)).text()).toBe("next");
     expect(next).toHaveBeenCalledExactlyOnceWith();
   });
+});
+
+it("matches a view on demand with the translations of its page", async () => {
+  const view = () => undefined;
+  const ctx = await site(
+    {
+      routes({ createView }) {
+        const staticPaths = ["c#", "50%"];
+        for (const lang of this.languages)
+          createView({ path: "/tags/[tag]", lang, render: "dynamic", staticPaths, view });
+      },
+    },
+    { i18n: { languages: ["en", "cn"], defaultLanguage: "en" } },
+  );
+
+  for (const path of ["/cn/tags/c%23", "/cn/tags/50%25"])
+    expect((await matchView(ctx, path))?.page.translations).toHaveLength(2);
+  expect((await matchView(ctx, "/cn/tags/a%2Fb"))?.page.path).toBe("/cn/tags/a%2Fb");
 });

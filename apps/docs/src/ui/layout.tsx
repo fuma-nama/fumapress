@@ -43,12 +43,9 @@ export function HomeShell({
   children: ReactNode;
 }) {
   // the Home Layout takes these props, the others are for docs layouts
-  const { nav, links = [], githubUrl, i18n, themeSwitch, searchToggle } = layoutProps;
+  const { nav, links = [], githubUrl, themeSwitch, searchToggle } = layoutProps;
   return (
-    <HomeLayout
-      {...{ nav, githubUrl, i18n, themeSwitch, searchToggle }}
-      links={[...homeLinks, ...links]}
-    >
+    <HomeLayout {...{ nav, githubUrl, themeSwitch, searchToggle }} links={[...homeLinks, ...links]}>
       <div className="flex flex-col w-full max-w-[1400px] flex-1 px-4 py-6 mx-auto">{children}</div>
     </HomeLayout>
   );

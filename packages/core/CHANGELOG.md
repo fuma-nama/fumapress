@@ -1,3 +1,33 @@
+## @fumapress/core@0.4.0
+
+### Updated to Fumadocs 17
+
+- Fumapress needs Fumadocs 17. Follow its [upgrade guide](https://fumadocs.dev/blog/v17) and update every Fumadocs package together.
+- Fumadocs UI is now built on Base UI, so install `fumadocs-ui` instead of `fumadocs-ui@npm:@fumadocs/base-ui`.
+- `fumapress` needs Fumadocs MDX 16.1.4 or later, and `@fumapress/astro` needs `@fumadocs/astro` 0.5.
+- The layouts no longer take an `i18n` option. Sites with more than one language show the language select on their own.
+- New projects install the plain `fumadocs-ui`, without `@base-ui/react`.
+
+### Highlights in place of Shiki
+
+- [Highlights](https://diffs.com/highlights) now highlights code blocks, so you can uninstall `shiki` if your own code doesn't use it.
+- Sites with API pages deploy less JavaScript. The client files of our OpenAPI example went from 11.7 MB to 4.1 MB.
+- With a strict Content Security Policy, allow `'wasm-unsafe-eval'` in `script-src` for code that is highlighted in the browser, like in the API playground.
+
+### Fix page URLs with special characters
+
+The sitemap, canonical, `hreflang`, Open Graph image and Markdown links of custom and plugin pages encode `%`, `#` and `?` in route params.
+
+## @fumapress/core@0.3.0
+
+### Refactored the default search
+
+- `recommendedPreset()` searches with the built-in engine of Fumadocs instead of FlexSearch. Its static index is smaller and loads faster.
+- `search` of `recommendedPreset()` takes the options of `oramaSearchPlugin()`. FlexSearch options like `localeMap` go to `flexsearchPlugin()`.
+- A site that sets `search: false` to list `oramaSearchPlugin()` can remove both.
+- `flexsearch` is no longer installed. To keep FlexSearch, install `flexsearch`, set `search: false` and add `flexsearchPlugin()`.
+- A custom dialog for the default static index uses `useStaticSearch` from `fumadocs-core/search/client/orama-static` instead of `useFlexsearchStatic`.
+
 ## @fumapress/core@0.2.0
 
 ### Files for agents in `llmsPlugin()`

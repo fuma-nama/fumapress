@@ -13,7 +13,6 @@ const homeKeys: Record<Exclude<keyof BaseLayoutProps, "children">, true> = {
   slots: true,
   themeSwitch: true,
   searchToggle: true,
-  i18n: true,
 };
 
 /** the props of the Home Layout: the base options of `useLayoutProps()` over `layoutProps` of the server */

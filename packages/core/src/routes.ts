@@ -159,7 +159,7 @@ export function stripBase(pathname: string, base: string): string | undefined {
  */
 export function expandRoute(
   path: string,
-  staticPaths: readonly string[] | readonly string[][] | undefined,
+  staticPaths: readonly (string | string[])[] | undefined,
   exactPath = false,
 ): { pattern: string; pages: { pathname: string; params: RouteParams }[] } {
   const segments: string[] = [];
@@ -184,12 +184,10 @@ export function expandRoute(
         i = values.length;
         params[seg.slice(4, -1)] = rest;
         for (const value of rest) pathname += "/" + value;
-      } else if (seg.startsWith("[") && seg.endsWith("]")) {
-        const value = values[i++]!;
-        params[seg.slice(1, -1)] = value;
-        pathname += "/" + value;
       } else {
-        pathname += "/" + seg;
+        // a param can have text around it, like `/v[version]`
+        const param = (_: string, name: string) => (params[name] = values[i++]!);
+        pathname += "/" + seg.replace(/\[(.+?)\]/, param);
       }
     }
 

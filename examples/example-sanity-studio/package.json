@@ -13,18 +13,18 @@
     "start": "sanity start"
   },
   "dependencies": {
-    "@sanity/code-input": "^7.3.16",
-    "@sanity/icons": "^5.3.0",
-    "@sanity/vision": "^6.23.0",
-    "fumadocs-core": "^16.20.0",
-    "fumadocs-ui": "npm:@fumadocs/base-ui@^16.20.0",
+    "@sanity/code-input": "^8.0.1",
+    "@sanity/icons": "^5.4.1",
+    "@sanity/vision": "^7.0.0",
+    "fumadocs-core": "^17.0.1",
+    "fumadocs-ui": "^17.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sanity": "^6.23.0",
-    "styled-components": "^6.6.0"
+    "sanity": "^7.0.0",
+    "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "typescript": "^7.0.2"
   }
 }

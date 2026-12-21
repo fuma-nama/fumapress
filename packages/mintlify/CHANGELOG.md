@@ -1,3 +1,9 @@
+## @fumapress/mintlify@2.0.2
+
+### Smaller install
+
+- `@fumapress/mintlify` no longer installs `lucide-react`. Icon names and Font Awesome aliases from `docs.json` resolve as before.
+
 ## @fumapress/mintlify@2.0.1
 
 ### Fixed `docs.json` options

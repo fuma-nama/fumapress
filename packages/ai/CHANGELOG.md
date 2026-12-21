@@ -1,3 +1,31 @@
+## @fumapress/ai@2.1.0
+
+### Updated to Fumadocs 17
+
+- Fumapress needs Fumadocs 17. Follow its [upgrade guide](https://fumadocs.dev/blog/v17) and update every Fumadocs package together.
+- Fumadocs UI is now built on Base UI, so install `fumadocs-ui` instead of `fumadocs-ui@npm:@fumadocs/base-ui`.
+- `fumapress` needs Fumadocs MDX 16.1.4 or later, and `@fumapress/astro` needs `@fumadocs/astro` 0.5.
+- The layouts no longer take an `i18n` option. Sites with more than one language show the language select on their own.
+- New projects install the plain `fumadocs-ui`, without `@base-ui/react`.
+
+### Highlights in place of Shiki
+
+- [Highlights](https://diffs.com/highlights) now highlights code blocks, so you can uninstall `shiki` if your own code doesn't use it.
+- Sites with API pages deploy less JavaScript. The client files of our OpenAPI example went from 11.7 MB to 4.1 MB.
+- With a strict Content Security Policy, allow `'wasm-unsafe-eval'` in `script-src` for code that is highlighted in the browser, like in the API playground.
+
+## @fumapress/ai@2.0.2
+
+### Smaller install
+
+- The chat and MCP search with the built-in engine of Fumadocs, with the same results, so `flexsearch` and `lucide-react` are no longer installed.
+
+### AI chat
+
+- The chat loads its Markdown renderer with the first answer, instead of with every page.
+- The chat no longer throws where `localStorage` and `sessionStorage` are blocked.
+- Focus indicators of the chat stay visible in forced colors mode.
+
 ## @fumapress/ai@2.0.1
 
 ### Updated Fumadocs to 16.19.3

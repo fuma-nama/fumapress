@@ -19,8 +19,7 @@ This guide creates by hand the files that `npm create fumapress` generates.
 
 ```npm
 npm i fumapress
-npm i fumadocs-core fumadocs-mdx
-npm i fumadocs-ui@npm:@fumadocs/base-ui @base-ui/react
+npm i fumadocs-core fumadocs-ui fumadocs-mdx
 npm i react react-dom
 
 npm i vite tailwindcss @tailwindcss/vite -D
@@ -34,16 +33,14 @@ npm i typescript @types/mdx @types/node @types/react @types/react-dom -D
 ```npm
 npm i @fumapress/astro
 npm i @fumadocs/astro astro
-npm i @astrojs/react react react-dom takumi-js fumadocs-core
-npm i fumadocs-ui@npm:@fumadocs/base-ui
+npm i @astrojs/react react react-dom takumi-js
+npm i fumadocs-core fumadocs-ui
 
 npm i tailwindcss @tailwindcss/vite -D
 npm i typescript @types/mdx @types/react @types/react-dom -D
 ```
 
 </show>
-
-Fumapress uses the [Base UI build](https://fumadocs.dev/docs/ui/component-library) of Fumadocs UI, installed as `fumadocs-ui`.
 
 ### Create the Config Files [step]
 
@@ -109,6 +106,7 @@ export default createPress(docs.toFumadocsSource()).config({
     "skipLibCheck": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
+    "types": ["node", "vite/client"],
     "paths": { "@/*": ["./src/*"] }
   },
   "exclude": ["node_modules", "dist"]
