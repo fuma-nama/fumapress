@@ -1,73 +1,51 @@
 core:changelogs:
-  - content: "---\npackages:\n  npm:@fumapress/astro:\n    type: patch\n---\n\n### Fix language links of plugin pages\n\nPlugin pages rendered on demand have their `hreflang` links when a route param contains `#`, `?` or `%`.\n"
-    filename: 2026-12-16-astro-hreflang.md
-    v: 0.0.0
-  - content: "---\npackages:\n  npm:fumapress:\n    type: minor\n  npm:@fumapress/core:\n    type: minor\n  npm:@fumapress/astro:\n    type: minor\n  npm:@fumapress/ai:\n    type: minor\n  npm:@fumapress/blog:\n    type: minor\n  npm:create-fumapress:\n    type: patch\n---\n\n### Updated to Fumadocs 17\n\n- Fumapress needs Fumadocs 17. Follow its [upgrade guide](https://fumadocs.dev/blog/v17) and update every Fumadocs package together.\n- Fumadocs UI is now built on Base UI, so install `fumadocs-ui` instead of `fumadocs-ui@npm:@fumadocs/base-ui`.\n- `fumapress` needs Fumadocs MDX 16.1.4 or later, and `@fumapress/astro` needs `@fumadocs/astro` 0.5.\n- The layouts no longer take an `i18n` option. Sites with more than one language show the language select on their own.\n- New projects install the plain `fumadocs-ui`, without `@base-ui/react`.\n\n### Highlights in place of Shiki\n\n- [Highlights](https://diffs.com/highlights) now highlights code blocks, so you can uninstall `shiki` if your own code doesn't use it.\n- Sites with API pages deploy less JavaScript. The client files of our OpenAPI example went from 11.7 MB to 4.1 MB.\n- With a strict Content Security Policy, allow `'wasm-unsafe-eval'` in `script-src` for code that is highlighted in the browser, like in the API playground.\n"
-    filename: 2026-12-16-fumadocs-17.md
-    v: 0.0.0
-  - content: "---\npackages:\n  npm:@fumapress/blog:\n    type: patch\n---\n\n### Support tags with special characters\n\nPrerendered tag pages support tags like `C#`, `CI/CD` and `100%`, which failed the build before. Their URLs have a `-` in place of these characters, like `/blog/tags/ci-cd`. The pages of tags with `|` or `^` move, like `/blog/tags/a%7Cb` to `/blog/tags/a-b`.\n"
-    filename: 2026-12-16-blog-tags.md
-    v: 0.0.0
-  - content: "---\npackages:\n  npm:@fumapress/core:\n    type: patch\n---\n\n### Fix page URLs with special characters\n\nThe sitemap, canonical, `hreflang`, Open Graph image and Markdown links of custom and plugin pages encode `%`, `#` and `?` in route params.\n"
-    filename: 2026-12-16-sitemap-encoding.md
-    v: 0.0.0
-  - content: "---\npackages:\n  npm:fumapress:\n    type: minor\n---\n\n### Updated Waku to 1.0.0-rc.7\n\n- Fumapress runs on Waku `1.0.0-rc.7`. If you have a custom server entry, pin `waku` to `1.0.0-rc.7`.\n- Waku removed `unstable_notFound()` and `unstable_redirect()`. Import `notFound()` and `redirect()` from `fumapress/router` instead, which work as before.\n- Pages rendered on demand have `Cache-Control: private, no-store`, unless their source has a `staleTime`.\n- On a Node.js server, browsers keep the files of `/assets` for a year. Rename a file in `public/assets` when you change it.\n- Vercel Functions run on Node.js 24.\n\n### Refactored route params\n\nCustom pages, layouts and slices receive the route params in `params`, and no longer as props of their own. This includes the ones that plugins and server entries create with `createPages`:\n\n```diff title=\"src/pages/showcase/[slug].tsx\"\n- export default function Showcase({ slug }: Props) {\n+ export default function Showcase({ params: { slug } }: Props) {\n```\n\n- Params are decoded: `/showcase/%E6%97%A5%E6%9C%AC` gives `日本`. Remove your own `decodeURIComponent()`.\n- `path` is always encoded, like in the URL.\n- The `id` of a `<Slice>` is text, like `card/日本`. Remove your own `encodeURIComponent()`.\n- A space in `staticPaths` stays a space. The page of `\"hello world\"` moves from `/hello-world` to `/hello%20world`.\n- The path of a prerendered page can't contain `%`, `^`, `|` or `[`. Rename a content file like `100%.mdx`, or render its source on demand.\n- An API route rendered on demand can't have the pattern of your pages. Move a file like `_api/[...path].ts` into a folder, like `_api/api/[...path].ts`.\n\n### API docs, Obsidian and AI chat on Cloudflare Workers\n\n- Sites with OpenAPI pages, AsyncAPI pages, a prerendered Obsidian vault or the AI chat build and run on Cloudflare Workers.\n- Packages use their builds for Workers or browsers, like with Wrangler.\n- The proxy of the API playground needs `allowedOrigins` on Workers.\n- The generated `wrangler.jsonc` enables `nodejs_compat`. In a config that you already have, add it to `compatibility_flags`.\n\n### Smaller Cloudflare Workers\n\n- A site that highlights code on demand deploys a Worker 1.5 to 3 MB smaller after compression.\n\n### Fixes\n\n- Pages rendered on demand no longer fail with a 500 on sites that have a static page with params, like `src/pages/tags/[tag].tsx`.\n- On sites with pages rendered on demand, the sitemap follows the `data` of prerendered custom pages, like `sitemap: false`, and lists the ones with `staticPaths`.\n- A prerendered custom page with `autoI18n: false` is a 404 under the prefix of a language, and no longer a 500.\n- A site that needs no server deploys to Cloudflare with the generated `wrangler.jsonc`. If `wrangler deploy` didn't find `src/waku.server`, delete your `wrangler.jsonc` and build again.\n- On Cloudflare, prerendered pages with a space or characters like `日本` in their URL no longer return a 404.\n- With a base path, link validation no longer reports every link of the site, and custom pages rendered on demand have their Open Graph images.\n- A link to a missing page shows the 404 page in the language of the reader.\n"
-    filename: 2026-12-16-waku-rc-7.md
+  - content: "---\npackages:\n  npm:fumapress:\n    type: patch\n  npm:@fumapress/core:\n    type: patch\n  npm:@fumapress/astro:\n    type: patch\n---\n\n### Update your docs with Fumadocs Factory\n\n- Set up [Fumadocs Factory](https://press.fumadocs.dev/docs/factory), an AI agent that updates your docs when your code changes.\n- Pass your site to Factory with `pressSource()` from `fumapress/factory` on Waku, or `@fumapress/astro/factory` on Astro.\n"
+    filename: 2026-12-21-factory-loader.md
     v: 0.0.0
 core:packages:
+  - id: npm:@fumapress/ai
+    updated: false
   - changelogIds:
-      - 2026-12-16-astro-hreflang.md
-      - 2026-12-16-fumadocs-17.md
+      - 2026-12-21-factory-loader.md
     id: npm:@fumapress/astro
     updated: true
+  - id: npm:@fumapress/blog
+    updated: false
   - changelogIds:
-      - 2026-12-16-blog-tags.md
-      - 2026-12-16-fumadocs-17.md
-    id: npm:@fumapress/blog
-    updated: true
-  - changelogIds:
-      - 2026-12-16-fumadocs-17.md
-    id: npm:@fumapress/ai
-    updated: true
-  - changelogIds:
-      - 2026-12-16-fumadocs-17.md
-      - 2026-12-16-sitemap-encoding.md
+      - 2026-12-21-factory-loader.md
     id: npm:@fumapress/core
     updated: true
-  - changelogIds:
-      - 2026-12-16-fumadocs-17.md
-    id: npm:create-fumapress
+  - id: npm:create-fumapress
     updated: true
   - id: npm:create-fumapress-versions
     updated: true
   - id: npm:@fumapress/feedback
-    updated: true
+    updated: false
   - changelogIds:
-      - 2026-12-16-fumadocs-17.md
-      - 2026-12-16-waku-rc-7.md
+      - 2026-12-21-factory-loader.md
     id: npm:fumapress
-    updated: true
-  - id: npm:@fumapress/mintlify
     updated: true
   - id: npm:@fumapress/language
     updated: false
+  - id: npm:@fumapress/mintlify
+    updated: false
   - id: npm:@fumapress/tegami
-    updated: true
+    updated: false
 npm:packages:
+  - id: npm:@fumapress/ai
   - id: npm:@fumapress/astro
   - id: npm:@fumapress/blog
-  - id: npm:@fumapress/ai
   - id: npm:@fumapress/core
   - id: npm:create-fumapress
   - id: npm:create-fumapress-versions
   - id: npm:@fumapress/feedback
   - id: npm:fumapress
-  - id: npm:@fumapress/mintlify
   - id: npm:@fumapress/language
+  - id: npm:@fumapress/mintlify
   - id: npm:@fumapress/tegami
-  - id: npm:example-astro
   - id: npm:docs
   - id: npm:example-sanity
   - id: npm:example-notion
   - id: npm:example-obsidian
   - id: npm:example-openapi
+  - id: npm:example-astro
