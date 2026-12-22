@@ -1,3 +1,10 @@
+## @fumapress/astro@0.3.1
+
+### Update your docs with Fumadocs Factory
+
+- Set up [Fumadocs Factory](https://press.fumadocs.dev/docs/factory), an AI agent that updates your docs when your code changes.
+- Pass your site to Factory with `pressSource()` from `fumapress/factory` on Waku, or `@fumapress/astro/factory` on Astro.
+
 ## @fumapress/astro@0.3.0
 
 ### Fix language links of plugin pages
