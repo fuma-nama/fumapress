@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Plugin } from "@fumapress/core";
-import { createPress, getLoader } from "@/config";
+import { createPress } from "@/config";
+import { pressSource } from "@/factory";
 import type { TestSite } from "./harness";
 
 type AstroValues = typeof import("virtual:fumapress/astro");
@@ -84,7 +85,7 @@ it("uses Astro's site and base for loader plugins outside the runtime", async ()
       return { url: () => this.withBase("/") };
     },
   });
-  expect((await getLoader(app)).getPages()[0]?.url).toBe("/guide");
+  expect((await pressSource(app)()).getPages()[0]?.url).toBe("/guide");
 });
 
 it("has the URL of the Astro config", async () => {

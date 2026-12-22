@@ -78,9 +78,9 @@ describe("fumapress:core", () => {
     await writeFile(
       path.join(root, "factory.config.ts"),
       `
-      import { getLoader } from "fumapress";
+      import { pressSource } from "fumapress/factory";
       import press from "./press.config";
-      export default { source: () => getLoader(press) };
+      export default { source: pressSource(press) };
     `,
     );
     const server = await createServer({

@@ -5,8 +5,7 @@ packages:
   "npm:@fumapress/astro": patch
 ---
 
-### Read content outside the site
+### Update your docs with Fumadocs Factory
 
-Pass the default export of `press.config` to `await getLoader(press)` to read a snapshot of the site's content. Import `getLoader` from `fumapress` on Waku or `@fumapress/astro/config` on Astro.
-
-Tools like Fumadocs Factory can now reuse the site's Vite plugins in middleware mode without starting Waku.
+- Set up [Fumadocs Factory](https://press.fumadocs.dev/docs/factory), an AI agent that updates your docs when your code changes.
+- Pass your site to Factory with `pressSource()` from `fumapress/factory` on Waku, or `@fumapress/astro/factory` on Astro.

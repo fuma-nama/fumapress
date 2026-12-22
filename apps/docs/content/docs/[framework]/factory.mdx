@@ -23,11 +23,11 @@ Create two files next to `press.config.tsx`:
 
 ```ts tab="factory.config.ts"
 import { defineConfig } from "@fumadocs/factory";
-import { getLoader } from "fumapress";
+import { pressSource } from "fumapress/factory";
 import press from "./press.config";
 
 export default defineConfig({
-  source: () => getLoader(press),
+  source: pressSource(press),
   // a model of AI Gateway, Factory Cloud has its own
   model: "provider/model",
   // what the agent can edit, relative to the root of the repository
@@ -45,11 +45,11 @@ export { default } from "./vite.config";
 
 ```ts tab="factory.config.ts"
 import { defineConfig } from "@fumadocs/factory";
-import { getLoader } from "@fumapress/astro/config";
+import { pressSource } from "@fumapress/astro/factory";
 import press from "./press.config";
 
 export default defineConfig({
-  source: () => getLoader(press),
+  source: pressSource(press),
   // a model of AI Gateway, Factory Cloud has its own
   model: "provider/model",
   // what the agent can edit, relative to the root of the repository

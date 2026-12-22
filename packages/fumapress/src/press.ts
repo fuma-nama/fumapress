@@ -45,17 +45,6 @@ export function createPress<
   return core.createPress(content, options);
 }
 
-/** A snapshot of the site's content outside the runtime. */
-export function getLoader<C extends AppShape>(
-  press: Press<C, any>,
-): ReturnType<typeof core.getLoader<C>> {
-  const site: SiteConfig | undefined = press["~press"].config.site;
-  return core.getLoader(press, {
-    base: site?.baseUrl ? new URL(site.baseUrl).pathname : (import.meta.env?.BASE_URL ?? "/"),
-    baseUrl: site?.baseUrl,
-  });
-}
-
 /**
  * A plugin using Waku's own APIs (`waku`): a core plugin for Waku sites, so Astro sites refuse it by its `C`. Write it as a
  * factory typed by the site: `myPlugin<C extends WakuAppShape>(): WakuPlugin<C>`.

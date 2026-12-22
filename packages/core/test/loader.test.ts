@@ -1,10 +1,14 @@
 import { expect, it, vi } from "vitest";
-import { createPress, getLoader } from "@/index";
+import { createPress } from "@/index";
+import { loadContent } from "@/runtime";
 import { i18n, page, testPress } from "./harness";
 
 it("loads every language without a runtime preset", async () => {
   const app = createPress({ files: [page("index.mdx"), page("index.cn.mdx")] }, { i18n });
-  expect((await getLoader(app)).getPages().map((page) => page.url)).toEqual(["/en", "/cn"]);
+  expect((await loadContent(app, { base: "/" })).getPages().map((page) => page.url)).toEqual([
+    "/en",
+    "/cn",
+  ]);
 });
 
 it("keeps the site's base and plugin order until dynamic content is loaded", async () => {
@@ -37,7 +41,7 @@ it("keeps the site's base and plugin order until dynamic content is loaded", asy
     preset: [() => ({ configureLoader: () => ({ plugins: [plugin("preset")] }) })],
   });
 
-  const loader = await getLoader(app, { base: "/guide/", baseUrl: "https://example.com/guide/" });
+  const loader = await loadContent(app, { base: "/guide/", baseUrl: "https://example.com/guide/" });
   expect(loader.getPages()[0]?.url).toBe("/guide/intro");
   expect(events).toEqual(["configure", "files", "site", "listed", "preset", "abort"]);
 });
@@ -59,6 +63,6 @@ it.each(["configure", "files"])("disposes plugin resources when %s fails", async
       },
     ],
   });
-  await expect(getLoader(app)).rejects.toThrow(failure);
+  await expect(loadContent(app, { base: "/" })).rejects.toThrow(failure);
   expect(dispose).toHaveBeenCalledOnce();
 });

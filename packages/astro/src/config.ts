@@ -24,18 +24,6 @@ export function createPress<
   return core.createPress(content, options);
 }
 
-/** A snapshot of the site's content outside the runtime, with the URLs of the Astro config. */
-export function getLoader<C extends AppShape>(
-  press: Press<C, any>,
-): ReturnType<typeof core.getLoader<C>> {
-  const site = import.meta.env?.SITE;
-  const base = import.meta.env?.BASE_URL ?? "/";
-  return core.getLoader(press, {
-    base,
-    baseUrl: site && site.replace(/\/$/, "") + base.replace(/\/$/, ""),
-  });
-}
-
 /** the types of a site and its plugins, the same on every runtime */
 export type {
   AppShape,

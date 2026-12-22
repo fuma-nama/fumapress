@@ -1,6 +1,5 @@
 export {
   createPress,
-  getLoader,
   getPressContext,
   recommendedPreset,
   type RecommendedPresetOptions,

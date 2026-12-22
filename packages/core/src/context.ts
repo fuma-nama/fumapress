@@ -641,18 +641,17 @@ export async function createPressContext(
 }
 
 /**
- * A snapshot of the site's content for scripts and tools. Runs the site's plugins and explicit preset,
- * without the runtime's defaults. The plugin signal aborts once the snapshot is ready or loading fails.
+ * A snapshot of the site's content for tools outside of a runtime, each call loads all of it again. Runs the site's plugins
+ * and explicit preset, without the runtime's defaults. The plugin signal aborts once the snapshot is ready or loading fails.
  */
-export async function getLoader<C extends AppShape>(
-  press: Press<C, any>,
-  urls?: Pick<PressRuntime, "base" | "baseUrl">,
-): Promise<LoaderOutput<InferLoaderConfig<C>>> {
+export async function loadContent(
+  press: Press<any, any>,
+  urls: Pick<PressRuntime, "base" | "baseUrl">,
+): Promise<LoaderOutput> {
   const controller = new AbortController();
   try {
     const ctx = await createPressContext(press, {
-      base: urls?.base ?? "/",
-      baseUrl: urls?.baseUrl,
+      ...urls,
       preset: () => [],
       defaults: [],
       signal: controller.signal,
