@@ -483,9 +483,10 @@ The Fumadocs CLI copies Fumadocs UI into your project, so that you can change it
 
 Register a copied component in your [MDX components](./content.mdx#components) module, and use a copied layout from <show when={props.framework === "waku"}>`ui.renderPage`</show><show when={props.framework === "astro"}>your island, with `createIsland()`</show>.
 
-<Callout title="Features come from plugins">
-  On a Fumapress site, the CLI only installs UI and rejects the rest. Use plugins for [AI chat and
+<Callout type="warn" title="Use plugins for features">
+  The CLI treats your site like an app without Fumapress, so only use it for UI. `fumadocs feature`
+  and components like `blog` add files that Fumapress doesn't use. Use plugins for [AI chat and
   MCP](./plugins/ai.mdx), [Markdown](./plugins/ai.mdx#llmstxt), [Open Graph
   images](./plugins/seo.mdx#open-graph-images), [search](./search.mdx) and
-  [feedback](./plugins/feedback.mdx).
+  [feedback](./plugins/feedback.mdx), and see [Factory](./factory.mdx) for its setup.
 </Callout>

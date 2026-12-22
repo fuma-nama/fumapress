@@ -1,0 +1,92 @@
+---
+title: Factory
+description: Update your docs with an AI agent when your code changes.
+---
+
+[Fumadocs Factory](https://fumadocs.dev/docs/cli/factory) opens a pull request with updated pages after your code changes. It reads your pages from `press.config.tsx`, without starting your site.
+
+## Setup
+
+Your docs must be in a GitHub repository.
+
+<Callout type="warn">
+  Don't use `fumadocs feature factory`, its config is for apps without Fumapress.
+</Callout>
+
+### Install Factory [step]
+
+```npm
+npm i @fumadocs/factory -D
+```
+
+### Add the Config [step]
+
+Create two files next to `press.config.tsx`:
+
+<show when={props.framework === "waku"}>
+
+```ts tab="factory.config.ts"
+import { defineConfig } from "@fumadocs/factory";
+import { pressSource } from "fumapress/factory";
+import press from "./press.config";
+
+export default defineConfig({
+  source: pressSource(press),
+  // a model of AI Gateway, Factory Cloud has its own
+  model: "provider/model",
+  // what the agent can edit, relative to the root of the repository
+  include: ["content", "public"],
+});
+```
+
+```ts tab="factory.vite.ts"
+export { default } from "./vite.config";
+```
+
+</show>
+
+<show when={props.framework === "astro"}>
+
+```ts tab="factory.config.ts"
+import { defineConfig } from "@fumadocs/factory";
+import { pressSource } from "@fumapress/astro/factory";
+import press from "./press.config";
+
+export default defineConfig({
+  source: pressSource(press),
+  // a model of AI Gateway, Factory Cloud has its own
+  model: "provider/model",
+  // what the agent can edit, relative to the root of the repository
+  include: ["content", "public"],
+});
+```
+
+```ts tab="factory.vite.ts"
+import { sync } from "astro";
+import { getViteConfig } from "astro/config";
+
+const astro = { cacheDir: "./.astro", logLevel: "silent" } as const;
+// loads your content collections, they are empty without it
+await sync(astro);
+
+export default getViteConfig({}, astro);
+```
+
+</show>
+
+See [Configuration](https://fumadocs.dev/docs/cli/factory/config) for the other options.
+
+### Check the Config [step]
+
+Load every page like Factory does:
+
+```bash
+npx --no @fumadocs/factory check
+```
+
+### Choose Where It Runs [step]
+
+- **Factory Cloud**: push the changes, then [add your repository](https://fumadocs.dev/docs/cli/factory/cloud).
+- **GitHub Actions**: add the [workflow](https://fumadocs.dev/docs/cli/factory/hosting#manual-setup), then [configure GitHub](https://fumadocs.dev/docs/cli/factory#configure-github).
+
+Pull requests, comments and local runs work as described in the [Factory docs](https://fumadocs.dev/docs/cli/factory#usage).

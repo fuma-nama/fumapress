@@ -7,12 +7,14 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, describe, expect, it, vi } from "vitest";
-import { build, type Plugin } from "vite";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { build, createServer, createServerModuleRunner, resolveConfig, type Plugin } from "vite";
 import press from "@/vite";
 
 const wakuPkg = realpathSync(fileURLToPath(import.meta.resolve("waku/package.json")));
@@ -44,6 +46,75 @@ describe("@vitejs/plugin-rsc", () => {
   it("leaves the imports of plugin-rsc itself", () => {
     const from = path.join(wakuRsc, "dist/index.js");
     expect(resolveRsc("build", "@vitejs/plugin-rsc/rsc", from).result).toBeUndefined();
+  });
+});
+
+describe("fumapress:core", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("loads a site's lazy MDX pages in a middleware server without Waku", async ({
+    onTestFinished,
+  }) => {
+    vi.stubEnv("VITEST", "");
+    const root = await mkdtemp(path.join(import.meta.dirname, "loader-"));
+    onTestFinished(() => rm(root, { recursive: true, force: true }));
+    await writeFile(path.join(root, "intro.mdx"), "---\ntitle: Intro\n---\n\n## Hello");
+    await writeFile(path.join(root, "broken.mdx"), "---\ntitle: Broken\n---\n\n## {unknownTitle}");
+    await writeFile(
+      path.join(root, "press.config.ts"),
+      `
+      import { createPress } from "fumapress";
+      import { defineDocs } from "fumadocs-mdx/macro";
+      const docs = defineDocs({ dir: "." });
+      export default createPress(docs.toFumadocsSource()).plugins({
+        configureLoader() {
+          return { url: (slugs) => this.withBase(slugs.join("/")) };
+        },
+      }).config({});
+    `,
+    );
+    await writeFile(
+      path.join(root, "factory.config.ts"),
+      `
+      import { pressSource } from "fumapress/factory";
+      import press from "./press.config";
+      export default { source: pressSource(press) };
+    `,
+    );
+    const server = await createServer({
+      root,
+      configFile: false,
+      plugins: [press({ basePath: "/guide/" }), fumadocsMdx()],
+      mode: "production",
+      logLevel: "silent",
+      server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+      optimizeDeps: { noDiscovery: true },
+    });
+    onTestFinished(() => server.close());
+    const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
+    const { default: config } = await runner.import(path.join(root, "factory.config.ts"));
+    const loader = await config.source();
+    expect(loader.getPage(["intro"]).url).toBe("/guide/intro");
+    await expect(loader.getPage(["intro"]).data.structuredData()).resolves.toMatchObject({
+      headings: [{ content: "Hello" }],
+    });
+    await expect(loader.getPage(["broken"]).data.structuredData()).rejects.toThrow("unknownTitle");
+  });
+
+  it.each(["serve", "build"] as const)("rejects vite %s without Waku", async (command) => {
+    vi.stubEnv("VITEST", "");
+    await expect(
+      resolveConfig(
+        {
+          configFile: false,
+          plugins: [press({ generateViteConfig: false })],
+          server: { middlewareMode: command === "build" },
+        },
+        command,
+      ),
+    ).rejects.toThrow("fumapress must run through its own CLI");
   });
 });
 

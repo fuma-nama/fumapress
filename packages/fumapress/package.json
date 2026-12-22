@@ -27,6 +27,7 @@
     ".": "./dist/index.js",
     "./cli": "./dist/cli.js",
     "./client": "./dist/client.js",
+    "./factory": "./dist/factory.js",
     "./image": "./dist/image.js",
     "./markdown": "./dist/markdown.js",
     "./plugins/flexsearch": "./dist/plugins/flexsearch.js",
