@@ -17,6 +17,7 @@ export default ({ framework }: { framework: keyof typeof frameworks }) => ({
     "internationalization",
     "deployment",
     "authentication",
+    "factory",
     "---Extend---",
     "plugins",
     "plugins/authoring",
