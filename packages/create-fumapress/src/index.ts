@@ -351,8 +351,6 @@ dist
 .source
 src/pages.gen.ts
 `,
-    // the Fumadocs CLI can't detect Waku, it's a dependency of Fumapress
-    "cli.json": `${JSON.stringify({ framework: "waku" }, null, 2)}\n`,
     "press.config.tsx": `import { createPress } from "fumapress";
 import { metaSchema, pageSchema } from "fumapress/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
