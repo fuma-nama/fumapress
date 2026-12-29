@@ -144,14 +144,12 @@ async function coreHead(
     ctx.getPageAlternates(page),
   ]);
   const origin = fallbackOrigin(source, ctx.i18nConfig, page);
-  const { name } = ctx.siteConfig;
-  const title = data.title === name ? name : `${data.title} | ${name}`;
-  const tags = dataTags(ctx, { ...data, title });
+  const tags = dataTags(ctx, data);
   tags.push({ tag: "meta", attrs: { property: "og:title", content: data.title } });
   if (data.description)
     tags.push({ tag: "meta", attrs: { property: "og:description", content: data.description } });
   tags.push(
-    { tag: "meta", attrs: { property: "og:site_name", content: name } },
+    { tag: "meta", attrs: { property: "og:site_name", content: ctx.siteConfig.name } },
     ...pageLinks(ctx, (origin ?? page).url, alternates),
   );
   return tags;

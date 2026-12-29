@@ -415,7 +415,7 @@ describe("getHead of content pages", () => {
     const ctx = await createSite({ i18n, site: { hreflang: { cn: "zh-Hans" } } });
 
     await expect(headOf(ctx, ["docs", "basics"], "en")).resolves.toEqual([
-      title("docs/basics.mdx | Fumapress"),
+      title("docs/basics.mdx"),
       meta("description", "About docs/basics.mdx"),
       og("og:title", "docs/basics.mdx"),
       og("og:description", "About docs/basics.mdx"),

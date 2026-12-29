@@ -155,8 +155,6 @@ createPress(content).config({
 
 A tag of yours replaces the matching tag from a plugin, like the `title` or a `meta` tag with the same `name`. Other tags are added to the tags from plugins.
 
-The title of a content page is its `title` with `site.name`, like "Quick Start | My Docs".
-
 ### Tags per Page
 
 Use a function. When `page` is undefined, the tags you return apply to the whole site:
@@ -173,6 +171,18 @@ createPress(content).config({
 ```
 
 `this.withBase()` adds the base path for a site with a [base path](./deployment.mdx#base-path).
+
+### Page Titles
+
+The `<title>` of a page is its own title. To add the name of your site, return a `title` tag:
+
+```tsx title="press.config.tsx"
+createPress(content).config({
+  head({ page }) {
+    if (page) return [{ tag: "title", children: `${page.data.title} | Acme` }];
+  },
+});
+```
 
 ## UI
 
