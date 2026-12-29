@@ -36,6 +36,8 @@ npm create fumapress -- --framework astro
 
 </show>
 
+It asks whether to add a landing page, which moves your docs to `/docs`, and [Fumadocs Factory](./factory.mdx), an AI agent that keeps your docs up to date.
+
 ### Start the Dev Server [step]
 
 From the new folder:
@@ -52,6 +54,10 @@ The project looks like this:
 ├── content
 │   └── index.mdx
 ├── src
+│   ├── components
+│   │   └── mdx.tsx
+│   ├── lib
+│   │   └── source.ts
 │   └── app.css
 ├── press.config.tsx
 └── vite.config.ts
@@ -97,7 +103,7 @@ Set the name in `press.config.tsx`. It shows in the navbar and page metadata.
 <show when={props.framework === "waku"}>
 
 ```tsx title="press.config.tsx"
-export default createPress(docs.toFumadocsSource()).config({
+export default app.config({
   site: {
     name: "My Docs", // [!code highlight]
   },

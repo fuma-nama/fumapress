@@ -328,6 +328,7 @@ function core(options: WakuPressOptions = {}): Plugin {
           "import.meta.env.FUMAPRESS_PLATFORM": JSON.stringify(
             adapter.startsWith("waku/adapters/") ? adapter.slice("waku/adapters/".length) : "",
           ),
+          "import.meta.env.FUMAPRESS_SITE_URL": JSON.stringify(platformUrl()),
         },
         resolve: {
           // React and packages with React contexts must resolve to a single copy, e.g. pnpm can otherwise
@@ -412,3 +413,10 @@ const adapter = router.patchAdapter(_adapter);
 
 export default adapter(pages, { middlewareFns });
 `;
+
+/** the production URL of the site on Vercel and Netlify, other platforms expose none */
+function platformUrl(): string {
+  const { VERCEL_PROJECT_PRODUCTION_URL, NETLIFY, URL } = process.env;
+  if (VERCEL_PROJECT_PRODUCTION_URL) return `https://${VERCEL_PROJECT_PRODUCTION_URL}`;
+  return (NETLIFY && URL) || "";
+}

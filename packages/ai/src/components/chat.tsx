@@ -2,7 +2,7 @@
 import { useChat } from "@ai-sdk/react";
 import { AIChatPanel, AIChatProvider, AIChatSearch, useAIChat } from "@fumadocs/ai-chat";
 import { LayoutPropsProvider } from "@fumapress/core/ui/docs";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, getToolName, isToolUIPart } from "ai";
 import { useI18n } from "fumadocs-ui/contexts/i18n";
 import { type ReactNode, useMemo } from "react";
 import type { ChatUIMessage } from "@/chat";
@@ -55,4 +55,12 @@ function ChatLayoutProps({ children }: { children: ReactNode }) {
 
 function renderPart(part: ChatUIMessage["parts"][number], live: boolean) {
   if (part.type === "tool-search") return <AIChatSearch part={part} live={live} />;
+  // `chat` has its own tools, like `search_docs`, and their results have no known format
+  if (isToolUIPart(part) && getToolName(part).startsWith("search_"))
+    return (
+      <AIChatSearch
+        part={{ state: part.state, input: part.input as { query?: string } }}
+        live={live}
+      />
+    );
 }

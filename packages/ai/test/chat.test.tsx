@@ -52,6 +52,55 @@ describe("aiPlugin", () => {
 });
 
 describe("/api/ai", () => {
+  it("answers with `chat`, which gets the pages of the site", async () => {
+    const page = {
+      type: "page" as const,
+      path: "a.mdx",
+      data: { title: "Retries", text: "Wait." },
+    };
+    const site = await createPressContext(
+      createPress({ files: [page] })
+        .plugins(
+          aiPlugin({
+            pageToIndex: ({ url, data }) => ({
+              url,
+              title: data.title ?? "",
+              description: "",
+              content: "Wait.",
+              locale: "",
+            }),
+            beforeRequest: (request) =>
+              request.headers.has("x-blocked") ? new Response(null, { status: 429 }) : undefined,
+            chat: (docs) => async (request) => {
+              const found = await docs.search({ query: await request.text() });
+              return Response.json([found, await docs.read(found[0]!.url), await docs.read("/b")]);
+            },
+          }),
+        )
+        .config({ preset: [] }),
+      {
+        base: "/",
+        defaults: [],
+        signal: new AbortController().signal,
+        isClientReference: () => false,
+      },
+    );
+    site.setRuntimeRoutes([]);
+    const [route] = await site.getApiRoutes();
+    const ask = (headers?: HeadersInit) =>
+      route!.POST!(
+        new Request("https://example.com/api/ai", { method: "POST", body: "retries", headers }),
+        { params: {} },
+      );
+
+    expect(await (await ask()).json()).toEqual([
+      [{ url: "/a", title: "Retries", description: "" }],
+      "Wait.",
+      null,
+    ]);
+    expect((await ask({ "x-blocked": "1" })).status).toBe(429);
+  });
+
   it.each([
     ["system messages", { role: "system", parts: [{ type: "text", text: "x" }] }],
     [

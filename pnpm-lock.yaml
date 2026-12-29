@@ -842,6 +842,9 @@ importers:
         specifier: ^2.23.2
         version: 2.23.2(csstype@3.2.3)(react@19.3.1)
     devDependencies:
+      '@fumadocs/factory':
+        specifier: ^0.2.0
+        version: 0.2.0(supports-color@8.1.1)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
@@ -2636,6 +2639,13 @@ packages:
         optional: true
       json-schema-typed:
         optional: true
+
+  '@fumadocs/factory@0.2.0':
+    resolution: {integrity: sha512-EvaWWhFhRjAZ2SobyNaECxWnIbtrAaTlfq2oiv8w2RYBQ3O1FXfzYthQLxng1FbwMkY5KUCaxqqUvy+V4RfGCg==}
+    engines: {node: ^22.20.0 || >=24.11.0}
+    hasBin: true
+    peerDependencies:
+      vite: 7.x.x || 8.x.x
 
   '@fumadocs/json-schema@0.3.11':
     resolution: {integrity: sha512-2svMpKVf3eoD8udwOJbG1KaLqRLjdqa6y+h2yihQlrUFnC2Z4b9fHcM1xxSZfEClMAb5q9YJHKjTSIaabrDDvw==}
@@ -6056,6 +6066,10 @@ packages:
 
   crelt@1.0.7:
     resolution: {integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==}
+
+  croner@11.2.1:
+    resolution: {integrity: sha512-hjI6YpuuHXKEuNp6JvNqqtz0KUxgTFGBoqQQ9A77kN5kF+INZdQoqFI9J7nQF8H9LXK/vKMVBt27X2qSljrd5A==}
+    engines: {node: '>=18.0'}
 
   cross-spawn@7.0.6:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
@@ -11102,6 +11116,20 @@ snapshots:
       - date-fns
       - supports-color
 
+  '@fumadocs/factory@0.2.0(supports-color@8.1.1)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))':
+    dependencies:
+      ai: 7.1.5(zod@4.6.7)
+      croner: 11.2.1
+      package-manager-detector: 1.10.0
+      remark: 15.0.1(supports-color@8.1.1)
+      remark-gfm: 4.0.1(supports-color@8.1.1)
+      semver: 7.8.6
+      tinyexec: 1.5.1
+      vite: 8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - supports-color
+
   '@fumadocs/json-schema@0.3.11(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@fuma-translate/react': 1.0.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -14632,6 +14660,8 @@ snapshots:
   core-util-is@1.0.3: {}
 
   crelt@1.0.7: {}
+
+  croner@11.2.1: {}
 
   cross-spawn@7.0.6:
     dependencies:

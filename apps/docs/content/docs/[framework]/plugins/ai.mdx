@@ -210,7 +210,7 @@ npm i @fumapress/ai
 
 ### Add the Plugin [step]
 
-Pass a model: an [AI Gateway](https://ai-sdk.dev/docs/ai-sdk-core/settings#setting-the-model) model ID, or a model from a [provider package](https://ai-sdk.dev/docs/foundations/providers-and-models).
+Pass a model or the chat of [Factory Cloud](https://factory.fumadocs.dev/docs/ai-chat), which includes one. A model is an [AI Gateway](https://ai-sdk.dev/docs/ai-sdk-core/settings#setting-the-model) model ID, or a model from a [provider package](https://ai-sdk.dev/docs/foundations/providers-and-models).
 
 ```tsx tab="AI Gateway" title="press.config.tsx"
 import { aiPlugin } from "@fumapress/ai";
@@ -223,6 +223,20 @@ import { aiPlugin } from "@fumapress/ai";
 import { openai } from "@ai-sdk/openai";
 
 export default createPress(content).plugins(aiPlugin({ model: openai("gpt-5") }));
+```
+
+```tsx tab="Factory Cloud" title="press.config.tsx"
+import { aiPlugin } from "@fumapress/ai";
+// install `@fumadocs/factory` as a dependency, and set `FACTORY_API_KEY`
+import { createFactory } from "@fumadocs/factory/cloud";
+
+const factory = createFactory();
+
+export default createPress(content).plugins(
+  aiPlugin({
+    chat: (docs) => factory.chat({ knowledge: { docs } }),
+  }),
+);
 ```
 
 ### Add the Styles [step]
@@ -261,6 +275,19 @@ aiPlugin({
 aiPlugin({
   model: "openai/gpt-5",
   systemPrompt: "You are the assistant for the Acme docs. Keep answers short, with links.",
+});
+```
+
+### Custom Backend
+
+To answer with your own backend, return a route handler for [`useChat()`](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot) from `chat`. It receives `docs`, which can `search` your pages and `read` one:
+
+```tsx title="press.config.tsx"
+aiPlugin({
+  chat: (docs) => async (request) => {
+    const { messages } = await request.json();
+    return answer(messages, { search: docs.search, read: docs.read });
+  },
 });
 ```
 
@@ -327,7 +354,7 @@ The Docs and Notebook layouts open the chat with a floating "Ask AI" button. The
 
 `pageToIndex` controls which pages the model can search, as in [MCP](#filtering-pages). To keep the endpoint without the chat UI, set `configureUI: false`.
 
-<auto-type-table cwd path="../../packages/ai/src/chat.tsx" name="AIOptions" />
+<auto-type-table cwd path="../../packages/ai/src/chat.tsx" name="AIModelOptions" />
 
 ## MCP
 

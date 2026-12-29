@@ -16,6 +16,7 @@
     "takumi-js": "^2.23.2"
   },
   "devDependencies": {
+    "@fumadocs/factory": "^0.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.12",

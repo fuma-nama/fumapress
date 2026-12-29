@@ -7,7 +7,7 @@ description: Update your docs with an AI agent when your code changes.
 
 ## Setup
 
-Your docs must be in a GitHub repository.
+Your docs must be in a GitHub repository. A new site from `npm create fumapress -- --factory` has the package and the config already, so [choose where it runs](#choose-where-it-runs).
 
 <Callout type="warn">
   Don't use `fumadocs feature factory`, its config is for apps without Fumapress.
@@ -62,14 +62,7 @@ export default defineConfig({
 ```
 
 ```ts tab="factory.vite.ts"
-import { sync } from "astro";
-import { getViteConfig } from "astro/config";
-
-const astro = { cacheDir: "./.astro", logLevel: "silent" } as const;
-// loads your content collections, they are empty without it
-await sync(astro);
-
-export default getViteConfig({}, astro);
+export { default } from "@fumadocs/astro/vite";
 ```
 
 </show>

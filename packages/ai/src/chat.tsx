@@ -31,16 +31,36 @@ export type ChatUIMessage = UIMessage<
   { search: InferUITool<SearchTool> }
 >;
 
-export interface AIOptions<C extends AppShape = AppShape> extends SearchOptions<C> {
+interface SharedOptions<C extends AppShape> extends SearchOptions<C> {
   /** add the chat around every page, docked by every layout reading `useLayoutProps()` @default true */
   configureUI?: boolean;
-
-  model: LanguageModel;
-  systemPrompt?: string;
 
   /** you can add logic for ratelimiting, validation etc.  */
   beforeRequest?: (request: Request) => Awaitable<Response | undefined>;
 }
+
+export interface AIModelOptions<C extends AppShape = AppShape> extends SharedOptions<C> {
+  model: LanguageModel;
+  systemPrompt?: string;
+  chat?: undefined;
+}
+
+/** the pages of the site, for a chat that calls the tools itself */
+export interface DocsKnowledge {
+  description: string;
+  search: (input: {
+    query: string;
+  }) => Promise<Pick<PageDocument, "url" | "title" | "description">[]>;
+  /** the text of the page at a URL from `search` */
+  read: (url: string) => Promise<string | undefined>;
+}
+
+export interface AIChatOptions<C extends AppShape = AppShape> extends SharedOptions<C> {
+  /** answers the requests of `useChat()` instead of a `model`, like the chat of Fumadocs Factory */
+  chat: (docs: DocsKnowledge) => (request: Request) => Awaitable<Response>;
+}
+
+export type AIOptions<C extends AppShape = AppShape> = AIModelOptions<C> | AIChatOptions<C>;
 
 /** AI chat: the `/api/ai` endpoint, and the chat that layouts dock through the `aiChat` of `useLayoutProps()` */
 export function aiPlugin<C extends AppShape = AppShape>(
@@ -65,9 +85,33 @@ export function aiPlugin<C extends AppShape = AppShape>(
       ];
     },
     routes({ createApi }) {
+      const { beforeRequest } = options;
+      const searchServer = createSearch(options, this);
+
+      if (options.chat) {
+        const answer = options.chat({
+          description: "The pages of these docs, read one with its URL.",
+          async search({ query }) {
+            const results = await searchServer.execute(query, 10);
+            return results.map(({ doc: { url, title, description } }) => ({
+              url,
+              title,
+              description,
+            }));
+          },
+          read: searchServer.read,
+        });
+        createApi({
+          path: "/api/ai",
+          async POST(req) {
+            return (await beforeRequest?.(req)) ?? answer(req);
+          },
+        });
+        return;
+      }
+
       const {
         model,
-        beforeRequest,
         systemPrompt = [
           `You are an AI assistant for "${this.siteConfig.name}" documentation site.`,
           "Use the `search` tool to retrieve relevant docs context before answering when needed.",
@@ -77,7 +121,6 @@ export function aiPlugin<C extends AppShape = AppShape>(
         ].join("\n"),
       } = options;
 
-      const searchServer = createSearch(options, this);
       const searchTool = tool({
         description:
           "Search the docs content and return raw JSON results.\nIt will always return search results in the preferred locale selected by user.",

@@ -46,15 +46,18 @@ export function createSearch<C extends AppShape>(options: SearchOptions<C>, ctx:
     };
   }
 
-  async function execute(query: string, limit: number, locale?: string | null) {
+  async function getSearchServer() {
     const source = await getLoader();
     let search = searchServers.get(source);
     if (!search) {
       search = createSearchServer(source);
       searchServers.set(source, search);
     }
+    return search;
+  }
 
-    const { docs, server } = await search;
+  async function execute(query: string, limit: number, locale?: string | null) {
+    const { docs, server } = await getSearchServer();
     const out: { id: string; doc: PageDocument }[] = [];
     for (const { url } of await server.search(query, { limit, locale })) {
       const doc = docs.get(url);
@@ -63,5 +66,11 @@ export function createSearch<C extends AppShape>(options: SearchOptions<C>, ctx:
     return out;
   }
 
-  return { execute, pageToIndex: toIndex };
+  /** the text of an indexed page */
+  async function read(url: string) {
+    const { docs } = await getSearchServer();
+    return docs.get(url)?.content;
+  }
+
+  return { execute, read, pageToIndex: toIndex };
 }
