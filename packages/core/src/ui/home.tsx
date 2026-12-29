@@ -16,25 +16,29 @@ const homeKeys: Record<Exclude<keyof BaseLayoutProps, "children">, true> = {
 };
 
 /** the props of the Home Layout: the base options of `useLayoutProps()` over `layoutProps` of the server */
-export function useHomeLayoutProps(layoutProps: SharedLayoutProps): BaseLayoutProps {
+function useHomeLayoutProps(layoutProps: SharedLayoutProps): BaseLayoutProps {
   const props: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(mergeOptions([useLayoutProps(), layoutProps])))
     if (Object.hasOwn(homeKeys, key)) props[key] = value;
   return props;
 }
 
-/** the Home Layout around content: plugin views and the 404 page */
-export function HomeShell({
-  layoutProps,
-  children,
-}: {
+interface HomeProps {
   /** `props.layoutProps` of `ui.renderPage`, without the page tree */
   layoutProps: SharedLayoutProps;
-  children: ReactNode;
-}) {
+  children?: ReactNode;
+}
+
+/** the Home Layout with the layout props of the site */
+export function Home({ layoutProps, children }: HomeProps) {
+  return <HomeLayout {...useHomeLayoutProps(layoutProps)}>{children}</HomeLayout>;
+}
+
+/** the Home Layout around content: plugin views and the 404 page */
+export function HomeShell({ layoutProps, children }: HomeProps) {
   return (
-    <HomeLayout {...useHomeLayoutProps(layoutProps)}>
+    <Home layoutProps={layoutProps}>
       <div className="flex flex-col w-full max-w-[1400px] flex-1 px-4 py-6 mx-auto">{children}</div>
-    </HomeLayout>
+    </Home>
   );
 }

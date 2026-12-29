@@ -143,7 +143,7 @@ GitHub is the default. For GitLab or Bitbucket, set `provider`. For a self-hoste
 
 ## Head Tags
 
-`head` adds tags to `<head>` on every page, like analytics or fonts.
+`head` adds tags to `<head>` on every page, like analytics.
 
 ```tsx title="press.config.tsx"
 createPress(content).config({
@@ -347,30 +347,17 @@ createPress(content).config({
 
 ### Fonts
 
-Load the font in `head`, then set it in `src/app.css`:
+Install the font from [Fontsource](https://fontsource.org), then set it in `src/app.css`:
 
-```tsx tab="press.config.tsx"
-createPress(content).config({
-  head: [
-    { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.googleapis.com" } },
-    {
-      tag: "link",
-      attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
-    },
-    {
-      tag: "link",
-      attrs: {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap",
-      },
-    },
-  ],
-});
+```npm
+npm i @fontsource-variable/inter
 ```
 
-```css tab="src/app.css"
+```css title="src/app.css"
+@import "@fontsource-variable/inter";
+
 @theme {
-  --default-font-family: "Inter", sans-serif;
+  --font-sans: "Inter Variable", sans-serif;
 }
 ```
 

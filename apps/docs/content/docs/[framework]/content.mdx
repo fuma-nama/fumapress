@@ -140,9 +140,7 @@ See [Page Slugs and Page Tree](https://fumadocs.dev/docs/page-conventions) for s
 
 ## Components
 
-### Create the Module [step]
-
-Create a module that default-exports the components your pages can use:
+Your pages can use the components that `src/components/mdx.tsx` default-exports:
 
 ```tsx title="src/components/mdx.tsx"
 import defaultMdxComponents from "fumadocs-ui/mdx";
@@ -156,36 +154,6 @@ export default {
 } satisfies MDXComponents;
 ```
 
-### Register the Module [step]
-
-<show when={props.framework === "waku"}>
-
-```ts title="vite.config.ts"
-export default defineConfig({
-  plugins: [
-    press({ components: "./src/components/mdx.tsx" }), // [!code highlight]
-    fumadocsMdx(),
-    tailwindcss(),
-  ],
-});
-```
-
-</show>
-
-<show when={props.framework === "astro"}>
-
-```js title="astro.config.mjs"
-export default defineConfig({
-  integrations: [
-    press({ components: "./src/components/mdx.tsx" }), // [!code highlight]
-  ],
-});
-```
-
-</show>
-
-### Use the Components [step]
-
 ```mdx title="content/install.mdx"
 <Tabs items={["npm", "pnpm"]}>
   <Tab value="npm">Install with npm.</Tab>
@@ -195,7 +163,7 @@ export default defineConfig({
 
 <show when={props.framework === "waku"}>
 
-You can also import a component directly in an MDX file.
+You can also import a component directly in an MDX file. To keep the module elsewhere, set `components` of `press()` in `vite.config.ts`.
 
 </show>
 
@@ -218,7 +186,6 @@ The content of a page is a separate React island, so:
 
 ```js title="astro.config.mjs"
 press({
-  components: "./src/components/mdx.tsx",
   collections: {
     docs: { dir: "content/docs" },
     blog: { dir: "content/blog", components: "./src/components/blog-mdx.tsx" }, // [!code ++]

@@ -61,7 +61,7 @@ export interface WakuPressOptions {
   /**
    * Module whose default export is the MDX components of content pages, resolved from the root.
    *
-   * @default "fumadocs-ui/mdx"
+   * @default "./src/components/mdx.tsx" if it exists, otherwise "fumadocs-ui/mdx"
    */
   components?: string;
 }
@@ -287,7 +287,7 @@ export default new WebAssembly.Module(readFileSync(new URL(import.meta.url)));`;
 }
 
 function core(options: WakuPressOptions = {}): Plugin {
-  const { generateViteConfig = true, components = "fumadocs-ui/mdx" } = options;
+  const { generateViteConfig = true, components } = options;
 
   return {
     name: "fumapress:core",
@@ -360,6 +360,11 @@ function core(options: WakuPressOptions = {}): Plugin {
       }
 
       if (source === "virtual:fumapress/components") {
+        if (!components)
+          return (
+            (await this.resolve("/src/components/mdx", undefined, options)) ??
+            (await this.resolve("fumadocs-ui/mdx", undefined, options))
+          );
         return (
           (components.startsWith(".") || components.startsWith("/")
             ? await this.resolve(`/${components.replace(/^\.?\//, "")}`, undefined, options)

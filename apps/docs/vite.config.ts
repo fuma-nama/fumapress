@@ -20,7 +20,7 @@ const typeSimplifier: GenerateOptions["typeSimplifier"] = {
 
 export default defineConfig({
   plugins: [
-    press({ components: "./src/components/mdx.tsx" }),
+    press(),
     fumadocsMdx({
       globalOptions: {
         mdxOptions: {
