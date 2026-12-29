@@ -714,10 +714,8 @@ function withHeader(response: Response, name: string, value: string): Response {
   return out;
 }
 
-/** the URL of the site without `site.baseUrl`: of the development server, or from the platform */
+/** the URL of the site on the development server, without `site.baseUrl` */
 function defaultBaseUrl(): string | undefined {
-  if (import.meta.env.FUMAPRESS_SITE_URL && !import.meta.env.DEV)
-    return joinPaths(import.meta.env.FUMAPRESS_SITE_URL, import.meta.env.BASE_URL);
   const platform =
     import.meta.env.FUMAPRESS_PLATFORM === "cloudflare"
       ? " and Cloudflare Workers Builds does not expose the site URL"

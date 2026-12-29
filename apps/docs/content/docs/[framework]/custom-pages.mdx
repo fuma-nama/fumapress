@@ -5,57 +5,6 @@ description: Add landing pages, API routes and other pages outside your content.
 
 For a landing page or other custom UI, add a file under `src/pages`. It uses <show when={props.framework === "waku"}>[Waku's routing](https://waku.gg/#routing)</show><show when={props.framework === "astro"}>[Astro's routing](https://docs.astro.build/en/guides/routing/)</show>, and takes priority over a plugin page at the same path.
 
-## Adding a Landing Page
-
-### Free the Home Page [step]
-
-Put your docs under `/docs` with `baseSlugs`. Your files and sidebar stay as they are:
-
-```tsx title="press.config.tsx"
-createPress(content, { baseSlugs: ["docs"] }); // [!code highlight]
-```
-
-### Create the Page [step]
-
-<show when={props.framework === "waku"}>
-
-```tsx tab="src/pages/index.tsx"
-import { Link } from "fumapress/client";
-
-export default function Page() {
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4">
-      <h1 className="text-3xl font-semibold">Build faster with Acme</h1>
-      <Link href="/docs">Get started</Link>
-    </main>
-  );
-}
-```
-
-```tsx tab="src/pages/_layout.tsx"
-// the navbar of your site, on every custom page
-export { HomeLayout as default } from "fumapress/layouts/home";
-```
-
-</show>
-
-<show when={props.framework === "astro"}>
-
-```astro title="src/pages/index.astro"
----
-import HomeLayout from "@fumapress/astro/components/HomeLayout.astro";
----
-
-<HomeLayout title="Acme" description="Build faster with Acme.">
-  <main class="flex flex-1 flex-col items-center justify-center gap-4">
-    <h1 class="text-3xl font-semibold">Build faster with Acme</h1>
-    <a href="/docs">Get started</a>
-  </main>
-</HomeLayout>
-```
-
-</show>
-
 ## Creating a Page
 
 <show when={props.framework === "waku"}>
@@ -74,8 +23,8 @@ export default function Page() {
 It is available at `/about`. Custom pages are [React Server Components](https://www.joshwcomeau.com/react/server-components), and they are prerendered by default.
 
 <Callout type="warn">
-  Don't give a custom page the same URL as a content page. To leave `/` free, see [Adding a Landing
-  Page](#adding-a-landing-page).
+  Don't give a custom page the same URL as a content page. To leave `/` free, set `baseSlugs:
+  ["docs"]` in [`createPress()`](./configuration.mdx).
 </Callout>
 
 ### Page Data
@@ -127,7 +76,7 @@ To render the page on demand, add [`export const prerender = false`](https://doc
 
 <Callout type="warn">
   Don't give a custom page the same URL as a content page. Astro warns about the collision. To leave
-  `/` free, see [Adding a Landing Page](#adding-a-landing-page).
+  `/` free, set `baseSlugs: ["docs"]` in [`createPress()`](./configuration.mdx).
 </Callout>
 
 </show>
@@ -136,22 +85,28 @@ To render the page on demand, add [`export const prerender = false`](https://doc
 
 <show when={props.framework === "waku"}>
 
-`_layout.tsx` wraps the pages in its folder. `HomeLayout` has the navbar and links of your site, and takes the props of the [Home Layout](https://fumadocs.dev/docs/ui/layouts/home-layout) to change them:
+`_layout.tsx` wraps the pages in its folder. Show your site's navbar with the Home Layout:
 
 ```tsx title="src/pages/_layout.tsx"
 import type { ReactNode } from "react";
-import type { WakuRouteProps } from "fumapress";
-import { HomeLayout } from "fumapress/layouts/home";
+import { HomeLayout } from "fumadocs-ui/layouts/home";
+import { getPressContext, type WakuRouteProps } from "fumapress";
+import type { app } from "../../press.config";
 
-export default function Layout({ lang, children }: WakuRouteProps & { children: ReactNode }) {
-  return (
-    // in front of the links of your site
-    <HomeLayout lang={lang} links={[{ text: "Pricing", url: "/pricing" }]}>
-      {children}
-    </HomeLayout>
-  );
+export default async function Layout({
+  lang,
+  children,
+}: WakuRouteProps<typeof app> & { children: ReactNode }) {
+  const layoutProps = await getPressContext<typeof app>().getLayoutProps({ lang });
+  // the Home Layout takes these props, the others are for docs layouts
+  const { nav, links, githubUrl, themeSwitch, searchToggle } = layoutProps;
+  const home = { nav, links, githubUrl, themeSwitch, searchToggle };
+
+  return <HomeLayout {...home}>{children}</HomeLayout>;
 }
 ```
+
+`links` has the links of `ui.layoutProps` and plugins. To add links to this layout only, pass yours with them, like `links={[...homeLinks, ...links]}`.
 
 </show>
 

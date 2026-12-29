@@ -80,7 +80,7 @@ createPress(content).config({
 
 <show when={props.framework === "waku"}>
 
-Set the URL of your deployed site, with its base path if there is one. Without it, canonical links, the sitemap, RSS and Open Graph images fall back to relative URLs. On Vercel and Netlify, it defaults to the production URL of your project.
+Set the URL of your deployed site, with its base path if there is one. Without it, canonical links, the sitemap, RSS and Open Graph images fall back to relative URLs.
 
 ```tsx title="press.config.tsx"
 createPress(content).config({
@@ -143,7 +143,7 @@ GitHub is the default. For GitLab or Bitbucket, set `provider`. For a self-hoste
 
 ## Head Tags
 
-`head` adds tags to `<head>` on every page, like analytics.
+`head` adds tags to `<head>` on every page, like analytics or fonts.
 
 ```tsx title="press.config.tsx"
 createPress(content).config({
@@ -357,17 +357,30 @@ createPress(content).config({
 
 ### Fonts
 
-Install the font from [Fontsource](https://fontsource.org), then set it in `src/app.css`:
+Load the font in `head`, then set it in `src/app.css`:
 
-```npm
-npm i @fontsource-variable/inter
+```tsx tab="press.config.tsx"
+createPress(content).config({
+  head: [
+    { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.googleapis.com" } },
+    {
+      tag: "link",
+      attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
+    },
+    {
+      tag: "link",
+      attrs: {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap",
+      },
+    },
+  ],
+});
 ```
 
-```css title="src/app.css"
-@import "@fontsource-variable/inter";
-
+```css tab="src/app.css"
 @theme {
-  --font-sans: "Inter Variable", sans-serif;
+  --default-font-family: "Inter", sans-serif;
 }
 ```
 

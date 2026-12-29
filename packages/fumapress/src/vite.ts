@@ -61,7 +61,7 @@ export interface WakuPressOptions {
   /**
    * Module whose default export is the MDX components of content pages, resolved from the root.
    *
-   * @default "./src/components/mdx.tsx" if it exists, otherwise "fumadocs-ui/mdx"
+   * @default "fumadocs-ui/mdx"
    */
   components?: string;
 }
@@ -287,7 +287,7 @@ export default new WebAssembly.Module(readFileSync(new URL(import.meta.url)));`;
 }
 
 function core(options: WakuPressOptions = {}): Plugin {
-  const { generateViteConfig = true, components } = options;
+  const { generateViteConfig = true, components = "fumadocs-ui/mdx" } = options;
 
   return {
     name: "fumapress:core",
@@ -328,7 +328,6 @@ function core(options: WakuPressOptions = {}): Plugin {
           "import.meta.env.FUMAPRESS_PLATFORM": JSON.stringify(
             adapter.startsWith("waku/adapters/") ? adapter.slice("waku/adapters/".length) : "",
           ),
-          "import.meta.env.FUMAPRESS_SITE_URL": JSON.stringify(platformUrl()),
         },
         resolve: {
           // React and packages with React contexts must resolve to a single copy, e.g. pnpm can otherwise
@@ -360,11 +359,6 @@ function core(options: WakuPressOptions = {}): Plugin {
       }
 
       if (source === "virtual:fumapress/components") {
-        if (!components)
-          return (
-            (await this.resolve("/src/components/mdx", undefined, options)) ??
-            (await this.resolve("fumadocs-ui/mdx", undefined, options))
-          );
         return (
           (components.startsWith(".") || components.startsWith("/")
             ? await this.resolve(`/${components.replace(/^\.?\//, "")}`, undefined, options)
@@ -418,10 +412,3 @@ const adapter = router.patchAdapter(_adapter);
 
 export default adapter(pages, { middlewareFns });
 `;
-
-/** the production URL of the site on Vercel and Netlify, other platforms expose none */
-function platformUrl(): string {
-  const { VERCEL_PROJECT_PRODUCTION_URL, NETLIFY, URL } = process.env;
-  if (VERCEL_PROJECT_PRODUCTION_URL) return `https://${VERCEL_PROJECT_PRODUCTION_URL}`;
-  return (NETLIFY && URL) || "";
-}

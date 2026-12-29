@@ -41,8 +41,6 @@ const frameworks = {
       "types:check": "tsc --noEmit",
     },
     dependencies: [
-      "@fontsource-variable/geist",
-      "@fontsource-variable/jetbrains-mono",
       "fumadocs-core",
       "fumadocs-mdx",
       "fumadocs-ui",
@@ -374,18 +372,27 @@ export default createPress(docs.toFumadocsSource()).config({
     // the URL where your site is deployed, needed for SEO features like sitemap:
     // baseUrl: "https://example.com",
   },
+  head: [
+    { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.googleapis.com" } },
+    { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" } },
+    {
+      tag: "link",
+      attrs: {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Geist:ital,wght@0,100..900;1,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap",
+      },
+    },
+  ],
 });
 `,
     "src/app.css": `@import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 @import "fumapress/css/preset.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/jetbrains-mono";
 
 @theme {
-  --font-sans: "Geist Variable", sans-serif;
-  --font-mono: "JetBrains Mono Variable", monospace;
+  --font-mono: "JetBrains Mono", monospace;
+  --default-font-family: "Geist", sans-serif;
 }
 `,
     "tsconfig.json": `${JSON.stringify(getTsConfig(), null, 2)}\n`,

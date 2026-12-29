@@ -8,7 +8,6 @@ export default defineConfig({
   entry: [
     "src/{index,vite,cli,factory,markdown,schema}.ts",
     "src/{client,image}.tsx",
-    "src/layouts/home.tsx",
     "src/router/index.tsx",
     "src/router/fs.tsx",
     "src/router/deploy.enhancer.ts",

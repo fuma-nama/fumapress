@@ -13,10 +13,13 @@ export interface AstroPressOptions extends FumadocsOptions {
   /**
    * Module whose default export is the MDX components, like `./src/components/mdx.tsx`. The React content of plugins renders with them too.
    *
-   * @defaultValue `components/mdx.tsx` of the source directory if it exists, otherwise "fumadocs-ui/mdx"
+   * @defaultValue "fumadocs-ui/mdx"
    */
   components?: string;
 }
+
+/** the MDX components without the `components` option */
+const defaultComponents = "fumadocs-ui/mdx";
 
 /**
  * Fumapress on Astro: the site of `press.config.tsx`, with its routes, layouts and plugins.
@@ -25,7 +28,7 @@ export interface AstroPressOptions extends FumadocsOptions {
  */
 export default function press({
   collections = { docs: { dir: "content/docs" } },
-  components,
+  components = defaultComponents,
   ...options
 }: AstroPressOptions = {}): AstroIntegration[] {
   // the content renders in the provider of content
@@ -56,8 +59,6 @@ export default function press({
           basePath = config.base.replace(/\/$/, "");
           const site = config.site && config.site.replace(/\/$/, "") + basePath;
           const appCss = path.join(srcDir, "app.css");
-          const mdx = path.join(srcDir, "components/mdx.tsx");
-          components ??= fs.existsSync(mdx) ? mdx.replaceAll(path.sep, "/") : "fumadocs-ui/mdx";
 
           const files: Record<string, string> = {
             "virtual:fumapress/config": resolveConfigFile(root),

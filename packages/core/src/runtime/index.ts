@@ -6,7 +6,7 @@ export {
   type RuntimeContext,
 } from "../context";
 export { mergeHead, pageAlternate, pageLinks } from "../head";
-export { mergeOptions, type DefaultPageProps, type PressInput, type RenderTarget } from "../press";
+export type { DefaultPageProps, PressInput, RenderTarget } from "../press";
 export {
   canonicalPath,
   expandRoute,

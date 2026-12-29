@@ -29,7 +29,6 @@
     "./client": "./dist/client.js",
     "./factory": "./dist/factory.js",
     "./image": "./dist/image.js",
-    "./layouts/home": "./dist/layouts/home.js",
     "./markdown": "./dist/markdown.js",
     "./plugins/flexsearch": "./dist/plugins/flexsearch.js",
     "./plugins/image/cloudflare": "./dist/plugins/image/cloudflare.js",
