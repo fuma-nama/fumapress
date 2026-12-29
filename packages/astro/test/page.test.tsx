@@ -154,7 +154,7 @@ describe("pages", () => {
     expect(island.pageTrees).toHaveLength(1);
     expect(island.pageTrees[0]).toMatch(/^\/_fumapress\/page-tree\/default\.[0-9a-f]{16}\.json$/);
     expect(island.tree).toContain(island.pageTrees[0]);
-    expect(head).toContainEqual({ tag: "title", children: "Home" });
+    expect(head).toContainEqual({ tag: "title", children: "Home | Fumapress" });
   });
 
   it("render `ui.renderPage`, with `renderDefault()`", async () => {
