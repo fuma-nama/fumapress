@@ -1,10 +1,6 @@
 import type * as PageTree from "fumadocs-core/page-tree";
-import type { VirtualFile } from "fumadocs-core/source";
 import { expect, test } from "vitest";
-import { createPress } from "@/index";
 import { selectTreeRoot } from "@/page-tree";
-import { loadContent } from "@/runtime";
-import { page as pageFile } from "./harness";
 
 function page(url: string): PageTree.Item {
   return { type: "page", name: url, url };
@@ -57,26 +53,4 @@ test("throws on unknown paths with the available folders", () => {
   expect(() => selectTreeRoot(tree, "guides")).toThrow(
     'folder "guides" is not in the page tree, available folders: docs, docs/guides, blog',
   );
-});
-
-test("the only folder of the site is its page tree, unless a root meta file lists it", async () => {
-  const files = [
-    pageFile("docs/index.mdx"),
-    pageFile("docs/guide.mdx"),
-    pageFile("docs/api/client.mdx"),
-  ];
-  const treeOf = async (...more: VirtualFile[]) =>
-    (await loadContent(createPress({ files: [...files, ...more] }), { base: "/" })).getPageTree();
-  const names = ({ children }: PageTree.Root) =>
-    children.map((node) => (node.type === "page" ? node.url : node.name));
-
-  const only = await treeOf();
-  expect(names(only)).toEqual(["/docs", "/docs/guide", "Api"]);
-  expect(selectTreeRoot(only, "docs")).toBe(only);
-  expect(names(selectTreeRoot(only, "docs/api"))).toEqual(["/docs/api/client"]);
-
-  expect(names(await treeOf(pageFile("blog/hello.mdx")))).toEqual(["Blog", "docs/index.mdx"]);
-  expect(
-    names(await treeOf({ type: "meta", path: "meta.json", data: { pages: ["docs"] } })),
-  ).toEqual(["docs/index.mdx"]);
 });

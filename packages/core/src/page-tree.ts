@@ -2,8 +2,6 @@ import type * as PageTree from "fumadocs-core/page-tree";
 
 /** the page tree of the folder at `path`, like the `baseDir` of a collection; throws with the available folders when it is not in `tree` */
 export function selectTreeRoot(tree: PageTree.Root, path: string): PageTree.Root {
-  // the folder of the only source is the tree already
-  if (tree.$ref?.folder === path) return tree;
   const scoped = scope(tree, path);
   if (scoped) return scoped;
 
@@ -25,14 +23,6 @@ export function getRootChildren(folder: PageTree.Folder): PageTree.Node[] {
   let children = rootChildren.get(folder);
   if (!children) rootChildren.set(folder, (children = [folder.index, ...folder.children]));
   return children;
-}
-
-/** a site whose only folder is the `baseDir` of its content shows the pages in it, unless a root meta file asks for the folder */
-export function unwrapRoot(root: PageTree.Root): PageTree.Root {
-  const [folder] = root.children;
-  if (root.children.length !== 1 || folder?.type !== "folder" || root.$ref?.meta) return root;
-  const { $ref, name, description } = folder;
-  return { ...root, $ref, name, description, children: getRootChildren(folder) };
 }
 
 function scope(root: PageTree.Root, path: string): PageTree.Root | undefined {

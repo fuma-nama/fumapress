@@ -52,7 +52,6 @@ import {
   matchPageRoute,
   stripBase,
 } from "./routes";
-import { unwrapRoot } from "./page-tree";
 import { providerI18n, renderPage } from "./runtime/render";
 
 /** the site, `this` in plugin hooks; read-only during hooks: core freezes it before the first hook */
@@ -624,11 +623,6 @@ export async function createPressContext(
   );
   const loaderPlugins = [...(input.plugins ?? [])];
   for (const result of results) loaderPlugins.push(...(result?.plugins ?? []));
-  loaderPlugins.push({
-    name: "fumapress:page-tree",
-    enforce: "post",
-    transformPageTree: { root: unwrapRoot },
-  });
   loader = dynamicLoader<_Internal.AnyInput, I18nConfig | undefined>(content, {
     ...input,
     ...changes(

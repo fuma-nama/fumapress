@@ -9,27 +9,11 @@ For a landing page or other custom UI, add a file under `src/pages`. It uses <sh
 
 ### Free the Home Page [step]
 
-Put your docs under `/docs` with `baseDir`. Your files stay where they are:
-
-<show when={props.framework === "waku"}>
+Put your docs under `/docs` with `baseSlugs`. Your files and sidebar stay as they are:
 
 ```tsx title="press.config.tsx"
-createPress(docs.toFumadocsSource({ baseDir: "docs" })); // [!code highlight]
+createPress(content, { baseSlugs: ["docs"] }); // [!code highlight]
 ```
-
-</show>
-
-<show when={props.framework === "astro"}>
-
-```tsx title="press.config.tsx"
-createPress(
-  toFumadocsSource(await getCollection("docs"), await getCollection("meta"), {
-    baseDir: "docs", // [!code highlight]
-  }),
-);
-```
-
-</show>
 
 ### Create the Page [step]
 
