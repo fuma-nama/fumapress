@@ -8,4 +8,4 @@ packages:
 
 ### Guide AI agents with `fumapress agent`
 
-`npx fumapress agent` prints guides for AI agents to plan, write, design and extend your site, with hints on the mistakes in it. New sites tell agents about it in `AGENTS.md`.
+`npx fumapress agent` prints guides for AI agents to plan, write, design and extend your site, with hints on what is left to do. New sites tell agents about it in `AGENTS.md`.

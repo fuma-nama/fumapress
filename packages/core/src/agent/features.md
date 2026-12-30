@@ -21,4 +21,4 @@ For several languages, see {docs}/internationalization.md. Every other page is l
 
 ## Type Tables and Twoslash
 
-`<auto-type-table>` generates the table of a TypeScript type, and Twoslash type-checks code samples and shows their types on hover. The facts about the project below say if they are set up.
+`<auto-type-table>` generates the table of a TypeScript type, and Twoslash type-checks code samples and shows their types on hover. Skip the setup when the site has both plugins already.
