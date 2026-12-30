@@ -1,20 +1,10 @@
-# Design the site
+# Change the look
 
-Choose a color scheme and a layout that suit the product. With its name, logo and brand color, they make the site look like its product. Don't restyle the components, or build your own for the sidebar, the navbar or the search.
-
-## Find the Brand
-
-| What            | Where to look                                                                   |
-| --------------- | ------------------------------------------------------------------------------- |
-| The logo        | An SVG in the repository, the header of the website, or its favicon             |
-| The brand color | The fill of the logo, a `--primary` CSS variable, or the `theme-color` meta tag |
-| Light or dark   | The default look of the website                                                 |
-
-When the product has no brand, write its name as text and pick one accent color. Keep everything else neutral.
+`press.config.tsx` has the options for the name, links and layouts, and `src/app.css` the colors. For more than that, render your own layouts, components and pages.
 
 ## Name, Logo and Links
 
-`.config()` in `press.config.tsx` has them all. There are no files for the layout or the docs page to edit:
+They are options of `.config()`:
 
 ```tsx title="press.config.tsx"
 createPress(content).config({
@@ -41,25 +31,14 @@ createPress(content).config({
 });
 ```
 
-- Keep the tags that `head` already has.
 - `nav.title` has the logo as an inline SVG of about 20px before the name, or alone when it spells the name. A logo with one color uses `fill="currentColor"`. A logo with a gradient or a mask goes in `public/`, shown with an `<img>`. Inline, it can disappear, because the layout renders the title twice and both copies have the same `id`.
-- `links` are for what is not in the docs, like the website, a playground or a community. The sidebar shows them too, so a link to a docs page would be there twice. `site.git` already adds the repository.
+- The sidebar shows `links` too, so a link to a docs page is there twice. `site.git` already adds the repository.
 
 All options: {docs}/configuration.md
 
-## Landing Page
-
-When the site has `src/components/home-page.tsx`, its design is done. Change only the `content` object at its top, and add the demo and the pictures it shows. The comment on each field says what to write, and `code` is a template string: write a backtick as `` \` `` and `${` as `\${`.
-
-- Show the real thing: a demo that the product already has as a component, copied with its stylesheet, a current screenshot from its repository or website, or code with the output that it printed.
-- Write no other components and styles, and no jokes or slogans that the product doesn't use itself.
-- Delete what is left of the template, like its texts, links and icon, and pictures that no page uses.
-
-Otherwise the first page of the docs can be the home page. For a landing page of your own, follow {docs}/custom-pages.md
-
 ## Colors
 
-`src/app.css` imports a color scheme. Change `neutral` to pick another one, and keep the order of the imports:
+`src/app.css` imports a color scheme, here `neutral`. The order of the imports matters:
 
 ```css title="src/app.css"
 @import "tailwindcss";
@@ -68,7 +47,7 @@ Otherwise the first page of the docs can be the home page. For a landing page of
 @import "{css}/preset.css";
 ```
 
-When it imports only `{css}/default.css`, replace that import with the four above.
+`{css}/default.css` is all four in one, with `neutral`.
 
 | Color scheme         | Look                                                        |
 | -------------------- | ----------------------------------------------------------- |
@@ -80,7 +59,7 @@ When it imports only `{css}/default.css`, replace that import with the four abov
 | `aspen`              | Tinted with olive green                                     |
 | `dusk`, `catppuccin` | Soft, bluish grays, with rose or violet                     |
 
-Set the primary color to the brand color after the imports. It colors the active sidebar item, buttons and highlighted lines of code:
+The primary color is the one of the active sidebar item, buttons and highlighted lines of code. Set it after the imports:
 
 ```css title="src/app.css"
 @theme {
@@ -94,7 +73,7 @@ Set the primary color to the brand color after the imports. It colors the active
 }
 ```
 
-Set `--color-fd-primary-foreground` too when the text on buttons is hard to read. All variables: https://fumadocs.dev/docs/ui/theme.md
+`--color-fd-primary-foreground` is the text on buttons. All variables: https://fumadocs.dev/docs/ui/theme.md
 
 ## Layout
 
@@ -108,7 +87,8 @@ Set `--color-fd-primary-foreground` too when the text on buttons is hard to read
 To switch, pass the name to `renderDefault()`:
 
 ```tsx title="press.config.tsx"
-createPress(content).config({
+// `docs` names the source: `props.type` is `undefined` without a key
+createPress({ docs: content }).config({
   ui: {
     renderPage(props) {
       if (props.type === "docs") return props.renderDefault({ layout: "notebook" });
@@ -118,13 +98,14 @@ createPress(content).config({
 });
 ```
 
-`glass` and `spacious` also need `@import "fumadocs-ui/css/generated/glass.css";` or `spacious.css`, right after `tailwindcss` in `src/app.css`. More: {docs}/layouts.md
+`glass` and `spacious` also need `@import "fumadocs-ui/css/generated/glass.css";` or `spacious.css`, right after `tailwindcss` in `src/app.css`.
 
-## Checking
+## Your Own UI
 
-```bash
-{build}
-{command}
-```
-
-Then open the home page and a docs page in light and dark mode. The logo must be visible in both, and the primary color readable as text.
+| To change                                            | Use                                                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Parts of a layout, like a banner in the sidebar      | `layoutProps` and `pageProps` of `renderDefault()`, which take JSX: {docs}/layouts.md           |
+| Its sidebar, header or search button                 | `slots` in `layoutProps` take your own components: https://fumadocs.dev/docs/ui/layouts/docs.md |
+| The structure of a page, or the code of a layout     | Your own layout, returned from `renderPage`: {docs}/layouts.md                                  |
+| What Markdown renders, and components for your pages | The MDX components module: {docs}/content.md                                                    |
+| The home page, or any page outside the docs          | A file in `src/pages`, with `baseSlugs: ["docs"]` to free `/`: {docs}/custom-pages.md           |

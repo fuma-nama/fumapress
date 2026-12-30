@@ -10,6 +10,6 @@ if (command === "agent") {
 Usage: fumapress <command>
 
 Commands:
-  agent       Print a guide for AI agents to build the site (plan, write, design, features)
+  agent       List the guides for AI agents (plan, write, design, features)
 `);
 }

@@ -74,7 +74,7 @@ Commands:
   dev         Start the development server
   build       Build the application for production
   start       Start the production server
-  agent       Print a guide for AI agents to build the site (plan, write, design, features)
+  agent       List the guides for AI agents (plan, write, design, features)
 
 Options:
   -h, --host <host>    [dev/start] Host to listen on

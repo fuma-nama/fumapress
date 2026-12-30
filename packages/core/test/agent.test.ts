@@ -24,15 +24,15 @@ test.each(["waku", "astro"] as const)("the guides of %s are complete", async (fr
   }
 });
 
-test("hints on what is left to do", async () => {
+test("what is left to do", async () => {
   const cwd = await project({
     "src/components/home-page.tsx": "title: 'Say what your product is for in one line.'",
     "content/docs/meta.json": `{ "pages": ["index", "install"] }`,
     "content/docs/index.mdx": "",
   });
   const output = await getAgentGuide("waku", undefined, cwd);
-  expect(output.slice(output.indexOf("## Hints"))).toMatchInlineSnapshot(`
-    "## Hints
+  expect(output.slice(output.indexOf("## Left to Do"))).toMatchInlineSnapshot(`
+    "## Left to Do
 
     - \`src/components/home-page.tsx\` still has its placeholder text, set the \`content\` at its top.
     - \`content/docs/meta.json\` lists \`install\` in \`pages\`, but its folder has no page or folder of that name. Write it, or remove it from \`pages\` and from the links to it, unless a tool generates it."

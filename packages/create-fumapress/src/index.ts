@@ -309,9 +309,9 @@ export default defineConfig({
 import { toFumadocsSource } from "@fumadocs/astro/source";
 import { createPress } from "@fumapress/astro/config";
 
-export default createPress(
-  toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
-).config({
+export default createPress({
+  docs: toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
+}).config({
   site: {
     name: ${JSON.stringify(name)},
   },
@@ -366,7 +366,7 @@ const docs = defineDocs({
   },
 });
 
-export default createPress(docs.toFumadocsSource()).config({
+export default createPress({ docs: docs.toFumadocsSource() }).config({
   site: {
     name: ${JSON.stringify(name)},
     // the URL where your site is deployed, needed for SEO features like sitemap:
@@ -416,22 +416,13 @@ function getAgentInstructions(framework: Framework) {
 
   return `# Fumapress
 
-This site is built with [Fumapress](https://press.fumadocs.dev) on ${label}. The APIs and conventions of Fumapress may differ from your training data, so read them first.
+This site is built with [Fumapress](https://press.fumadocs.dev) on ${label}. The APIs and conventions of Fumapress may differ from your training data, so read the guide for the task at hand:
 
-To build the site, plan or write its pages, or change its design, run this command. It prints the guide of each part, and hints on what is left to do:
-
-\`\`\`sh
-npx fumapress agent
-\`\`\`
-
-The docs have the details:
-
-- Writing pages and organizing the sidebar: ${docs}/content.md
-- Loading pages from other content sources: ${docs}/content-sources.md
-- Changing layouts and what pages render: ${docs}/layouts.md
-- Adding landing pages and API routes: ${docs}/custom-pages.md
-- Adding, replacing and removing features: ${docs}/plugins.md
-- The options of \`press.config.tsx\`: ${docs}/configuration.md
+- Planning new docs, and organizing the sidebar: \`npx fumapress agent plan\`
+- Writing and editing pages: \`npx fumapress agent write\`
+- Changing the look, from the logo and colors to your own layouts and pages: \`npx fumapress agent design\`
+- Adding features, like a blog or an API reference: \`npx fumapress agent features\`
+- Finishing a new site: \`npx fumapress agent\` shows what is left to do
 - Deploying the site: ${docs}/deployment.md
 - Other tasks: https://press.fumadocs.dev/llms.txt lists every docs page.
 `;

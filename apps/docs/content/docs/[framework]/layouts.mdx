@@ -50,6 +50,9 @@ A navbar without a sidebar, for landing and [custom pages](./custom-pages.mdx#la
 Pass the name of a docs layout to `renderDefault()`. This example renders the `docs` source with the Notebook Layout:
 
 ```tsx title="press.config.tsx"
+// `docs` names the source: `props.type` is `undefined` without a key
+export const app = createPress({ docs: content });
+
 export default app.config({
   ui: {
     renderPage(props) {

@@ -22,7 +22,7 @@ const frameworks = {
 
 const guides = ["plan", "write", "design", "features"];
 
-/** a guide for AI agents to build the site in `cwd`, with hints on what is left to do */
+/** a guide for AI agents, or the list of them with what is left to do in the site at `cwd` */
 export async function getAgentGuide(
   framework: keyof typeof frameworks,
   guide?: string,
@@ -54,10 +54,11 @@ export async function getAgentGuide(
   if (guide === "plan" || guide === "write") out.push(getGuide(guide, values));
   else if (guide === "design") out.push(fillGuide(design, values));
   else if (guide === "features") out.push(fillGuide(features, values), typescript.trim());
-  else out.push(fillGuide(overview, values));
-
-  const hints = await findHints({ cwd, contentDir: "content", srcDir: "src" });
-  if (hints.length > 0) out.push(`## Hints\n\n- ${hints.join("\n- ")}`);
+  else {
+    out.push(fillGuide(overview, values));
+    const hints = await findHints({ cwd, contentDir: "content", srcDir: "src" });
+    out.push(`## Left to Do\n\n${hints.length > 0 ? `- ${hints.join("\n- ")}` : "Nothing found."}`);
+  }
 
   return out.join("\n\n");
 }
