@@ -6,8 +6,10 @@ packages:
   "npm:create-fumapress": patch
 ---
 
-### Guide AI agents with `fumapress agent`
+### Let your AI agent set up docs with `fumapress agent`
 
-`npx fumapress agent` lists guides for AI agents to plan pages, write them, change the look and add features, with what is left to do in your site. The `AGENTS.md` of new sites has the same list.
+Ask your agent to run `npx fumapress agent`. It prints one guide, from an empty folder to finished docs.
 
-New sites name their content source `docs`, so that `props.type === "docs"` works in `ui.renderPage`.
+### New sites name their content source `docs`
+
+`props.type` is `"docs"` for content pages in `ui.renderPage`, so you can check it to change their layout.

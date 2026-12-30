@@ -750,9 +750,6 @@ importers:
         specifier: ^1.6.11
         version: 1.6.11
     devDependencies:
-      '@fumadocs/cli':
-        specifier: ^1.12.2
-        version: 1.12.2
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -2639,11 +2636,6 @@ packages:
         optional: true
       json-schema-typed:
         optional: true
-
-  '@fumadocs/cli@1.12.2':
-    resolution: {integrity: sha512-AnhQIsvlMrkUhnDl9cbak38mddGzxPowLqFgWnajNY1T4muzGpTWm4rjjTCufsnyIdzwUqLVJadi9jEe1y8PaQ==}
-    engines: {node: ^22.18.0 || >=24.11.0}
-    hasBin: true
 
   '@fumadocs/json-schema@0.3.11':
     resolution: {integrity: sha512-2svMpKVf3eoD8udwOJbG1KaLqRLjdqa6y+h2yihQlrUFnC2Z4b9fHcM1xxSZfEClMAb5q9YJHKjTSIaabrDDvw==}
@@ -11109,12 +11101,6 @@ snapshots:
       - '@date-fns/tz'
       - date-fns
       - supports-color
-
-  '@fumadocs/cli@1.12.2':
-    dependencies:
-      '@clack/prompts': 1.9.0
-      cac: 7.1.1
-      tinyexec: 1.5.1
 
   '@fumadocs/json-schema@0.3.11(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

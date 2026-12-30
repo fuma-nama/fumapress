@@ -309,25 +309,109 @@ createPress(content).plugins(
 
 ## Type Tables and Twoslash
 
-[Auto Type Table](https://fumadocs.dev/docs/markdown/typescript) generates the table of a TypeScript type from your code. [Twoslash](https://fumadocs.dev/docs/markdown/twoslash) type-checks your code samples, and shows their types on hover.
-
-### Setup
+[Auto Type Table](https://fumadocs.dev/docs/markdown/typescript) generates a table from a TypeScript type. [Twoslash](https://fumadocs.dev/docs/markdown/twoslash) type-checks your code blocks and shows types on hover.
 
 <show when={props.framework === "waku"}>
 
-<include>../../../../../packages/core/src/agent/typescript.waku.md</include>
+Install the packages:
+
+```npm
+npm i fumadocs-typescript fumadocs-twoslash
+```
+
+Add their plugins in a `source.config.ts` next to `vite.config.ts`:
+
+```ts title="source.config.ts"
+import { defineConfig } from "fumadocs-mdx/config";
+import { rehypeCodeDefaultOptions } from "fumadocs-core/mdx-plugins";
+import { transformerTwoslash } from "fumadocs-twoslash";
+import { remarkAutoTypeTable } from "fumadocs-typescript";
+
+export default defineConfig({
+  mdxOptions: {
+    remarkPlugins: [remarkAutoTypeTable],
+    rehypeCodeOptions: {
+      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+    },
+  },
+});
+```
+
+Add their components to your MDX components module, and their styles to your stylesheet, after the other imports:
+
+```tsx tab="src/components/mdx.tsx"
+import * as Twoslash from "fumadocs-twoslash/ui";
+import { TypeTable } from "fumadocs-ui/components/type-table";
+import defaultMdxComponents from "fumadocs-ui/mdx";
+import type { MDXComponents } from "mdx/types";
+
+export default {
+  ...defaultMdxComponents,
+  ...Twoslash,
+  TypeTable,
+} satisfies MDXComponents;
+```
+
+```css tab="src/app.css"
+@import "fumadocs-twoslash/twoslash.css";
+```
+
+If the module is new, register it in `vite.config.ts` with `press({ components: "./src/components/mdx.tsx" })`.
 
 </show>
 
 <show when={props.framework === "astro"}>
 
-<include>../../../../../packages/core/src/agent/typescript.astro.md</include>
+Install the packages:
+
+```npm
+npm i fumadocs-typescript fumadocs-twoslash @fumadocs/satteri
+```
+
+Add their plugins to `astro.config.mjs`:
+
+```js title="astro.config.mjs"
+import { defineConfig } from "astro/config";
+import { remarkAutoTypeTable } from "@fumadocs/satteri/remark-auto-type-table";
+import press from "@fumapress/astro";
+import { rehypeCodeDefaultOptions } from "fumadocs-core/mdx-plugins";
+import { transformerTwoslash } from "fumadocs-twoslash";
+
+export default defineConfig({
+  integrations: [
+    press({
+      components: "./src/components/mdx.tsx",
+      mdastPlugins: [remarkAutoTypeTable()],
+      rehypeCodeOptions: {
+        transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+      },
+    }),
+  ],
+});
+```
+
+Add their components to your MDX components module, and their styles to your stylesheet, after the other imports:
+
+```tsx tab="src/components/mdx.tsx"
+import * as Twoslash from "fumadocs-twoslash/ui";
+import { TypeTable } from "fumadocs-ui/components/type-table";
+import defaultMdxComponents from "fumadocs-ui/mdx";
+import type { MDXComponents } from "mdx/types";
+
+export default {
+  ...defaultMdxComponents,
+  ...Twoslash,
+  TypeTable,
+} satisfies MDXComponents;
+```
+
+```css tab="src/app.css"
+@import "fumadocs-twoslash/twoslash.css";
+```
 
 </show>
 
-### Usage
-
-The `path` of a type is relative to the page, and `twoslash` turns on the types of a code block:
+Then use them in your pages. The `path` of a type table is relative to the page:
 
 ````mdx title="content/client.mdx"
 <auto-type-table path="./types.ts" name="ClientOptions" />

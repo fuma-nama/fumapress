@@ -4,7 +4,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
-    "src/agent/index.ts",
+    "src/agent.ts",
     "src/runtime/{index,vite}.ts",
     "src/page-tree.ts",
     "src/ui/*.tsx",
@@ -28,6 +28,6 @@ export default defineConfig({
     },
   ],
   deps: {
-    onlyBundle: ["@fumadocs/cli"],
+    onlyBundle: [],
   },
 });
