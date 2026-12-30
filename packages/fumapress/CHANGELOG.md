@@ -1,3 +1,9 @@
+## fumapress@2.2.2
+
+### Use the production URL of Vercel and Netlify
+
+Without `site.baseUrl`, the sitemap, RSS, canonical links and Open Graph images use the production URL of your project on Vercel and Netlify, instead of relative URLs.
+
 ## fumapress@2.2.1
 
 ### Update your docs with Fumadocs Factory
