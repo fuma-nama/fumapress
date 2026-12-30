@@ -3,6 +3,7 @@ import { createPress, type AppShape, type Context, type Plugin } from "@fumapres
 import { createPressContext } from "@fumapress/core/runtime";
 import type { LanguageModel } from "ai";
 import { aiPlugin } from "../src/chat";
+import type { ChatSource } from "../src/search";
 import { mcpPlugin } from "../src/mcp";
 import { AIChat } from "../src/components/chat";
 
@@ -52,6 +53,54 @@ describe("aiPlugin", () => {
 });
 
 describe("/api/ai", () => {
+  it("answers with `chat`, from the pages of the site", async () => {
+    const pages = [];
+    for (const title of ["Retries", "Draft"])
+      pages.push({ type: "page" as const, path: `${title}.mdx`, data: { title } });
+    let source: ChatSource | undefined;
+    const site = await createPressContext(
+      createPress({ files: pages })
+        .plugins(
+          aiPlugin({
+            pageToIndex: ({ url, data }) =>
+              data.title === "Draft"
+                ? null
+                : { url, title: data.title, description: "", content: "Wait.", locale: "" },
+            beforeRequest: (request) =>
+              request.headers.has("x-blocked") ? new Response(null, { status: 429 }) : undefined,
+            chat(options) {
+              source = options.source;
+              return async (request) => new Response(await request.text());
+            },
+          }),
+        )
+        .config({ preset: [] }),
+      {
+        base: "/",
+        defaults: [],
+        signal: new AbortController().signal,
+        isClientReference: () => false,
+      },
+    );
+    site.setRuntimeRoutes([]);
+    const [route] = await site.getApiRoutes();
+    const ask = (headers?: HeadersInit) =>
+      route!.POST!(
+        new Request("https://example.com/api/ai", { method: "POST", body: "Hi", headers }),
+        { params: {} },
+      );
+    expect(await (await ask()).text()).toBe("Hi");
+    expect((await ask({ "x-blocked": "1" })).status).toBe(429);
+
+    const loaded = await source!();
+    // a search index of it can be kept
+    expect(await source!()).toBe(loaded);
+    const [page, ...rest] = await loaded.getPages();
+    expect(rest).toEqual([]);
+    expect(page).toMatchObject({ url: "/Retries", title: "Retries", locale: undefined });
+    expect(page!.getText()).toBe("Wait.");
+  });
+
   it.each([
     ["system messages", { role: "system", parts: [{ type: "text", text: "x" }] }],
     [

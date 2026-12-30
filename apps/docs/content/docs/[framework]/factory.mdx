@@ -62,14 +62,7 @@ export default defineConfig({
 ```
 
 ```ts tab="factory.vite.ts"
-import { sync } from "astro";
-import { getViteConfig } from "astro/config";
-
-const astro = { cacheDir: "./.astro", logLevel: "silent" } as const;
-// loads your content collections, they are empty without it
-await sync(astro);
-
-export default getViteConfig({}, astro);
+export { default } from "@fumadocs/astro/vite";
 ```
 
 </show>
