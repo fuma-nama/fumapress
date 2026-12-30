@@ -56,7 +56,7 @@ export default app.config({
 - `i18n`: your [languages](./internationalization.mdx).
 - `mode`: when your content renders, see [Render Mode](./deployment.mdx#render-mode).
 - `alwaysRevalidate`: read [dynamic content](./content-sources/custom.mdx#refreshing-content) again on every request.
-- The [Fumadocs loader options](https://fumadocs.dev/docs/headless/source-api), like `pageTree`. Loader plugins go in `loaderPlugins`.
+- The [Fumadocs loader options](https://fumadocs.dev/docs/headless/source-api), like `baseSlugs` and `pageTree`. Loader plugins go in `loaderPlugins`.
 
 `.plugins()` adds [plugins](./plugins/index.mdx). Call it once.
 
@@ -80,7 +80,7 @@ createPress(content).config({
 
 <show when={props.framework === "waku"}>
 
-Set the URL of your deployed site, with its base path if there is one. Without it, canonical links, the sitemap, RSS and Open Graph images fall back to relative URLs.
+Set the URL of your deployed site, with its base path if there is one. On Vercel and Netlify, it defaults to the production URL of your project. Without a URL, canonical links, the sitemap, RSS and Open Graph images are relative.
 
 ```tsx title="press.config.tsx"
 createPress(content).config({
@@ -171,6 +171,18 @@ createPress(content).config({
 ```
 
 `this.withBase()` adds the base path for a site with a [base path](./deployment.mdx#base-path).
+
+### Page Titles
+
+The `<title>` of a page is its own title. To add the name of your site, return a `title` tag:
+
+```tsx title="press.config.tsx"
+createPress(content).config({
+  head({ page }) {
+    if (page) return [{ tag: "title", children: `${page.data.title} | Acme` }];
+  },
+});
+```
 
 ## UI
 

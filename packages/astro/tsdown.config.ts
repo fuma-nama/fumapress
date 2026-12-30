@@ -4,7 +4,7 @@ import { compilePresetCss, coreUiSource } from "../shared/compile-preset-css.ts"
 export default defineConfig({
   // with the modules of `.astro` files and the generated code, their exports are kept
   entry: [
-    "src/{index,config,runtime}.ts",
+    "src/{index,config,factory,runtime}.ts",
     "src/client.tsx",
     "src/plugins/*.ts",
     "src/routes/{context,file,middleware,shared}.ts",

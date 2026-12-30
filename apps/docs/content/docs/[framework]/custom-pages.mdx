@@ -23,8 +23,8 @@ export default function Page() {
 It is available at `/about`. Custom pages are [React Server Components](https://www.joshwcomeau.com/react/server-components), and they are prerendered by default.
 
 <Callout type="warn">
-  Don't give a custom page the same URL as a content page. To leave `/` free, put your content under
-  a [`baseDir`](./content-sources/fumadocs-mdx.mdx#multiple-sources).
+  Don't give a custom page the same URL as a content page. To leave `/` free, set `baseSlugs:
+  ["docs"]` in [`createPress()`](./configuration.mdx).
 </Callout>
 
 ### Page Data
@@ -76,8 +76,7 @@ To render the page on demand, add [`export const prerender = false`](https://doc
 
 <Callout type="warn">
   Don't give a custom page the same URL as a content page. Astro warns about the collision. To leave
-  `/` free, put your content under a
-  [`baseDir`](./content-sources/collections.mdx#multiple-collections).
+  `/` free, set `baseSlugs: ["docs"]` in [`createPress()`](./configuration.mdx).
 </Callout>
 
 </show>

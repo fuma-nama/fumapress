@@ -1,0 +1,12 @@
+---
+title: Answer the AI chat with your own backend
+date: 2026-12-30T08:08:08.179Z
+packages:
+  "@fumapress/ai":
+    version: 2.2.0
+---
+
+### Answer the AI chat with your own backend
+
+- Pass `chat` instead of `model` to `aiPlugin()`. It receives the pages of your site as `source`, and returns a route handler.
+- Use the [AI chat of Factory Cloud](https://factory.fumadocs.dev/docs/ai-chat), which includes a model, with `chat: factory.chat`.

@@ -296,7 +296,9 @@ function core(options: WakuPressOptions = {}): Plugin {
       pressOptions: options,
     },
     configResolved(config) {
-      if (process.env.VITEST) return;
+      // middleware mode lets SSR tools like `@fumadocs/factory` load `press.config` with the site's Vite plugins
+      if (process.env.VITEST || (config.command === "serve" && config.server.middlewareMode))
+        return;
       if (!config.plugins.some((plugin) => plugin.name === "waku:vite-plugins:environments")) {
         throw new Error(
           "fumapress must run through its own CLI: replace `vite dev`/`vite build` with `fumapress dev`/`fumapress build`.",
@@ -318,12 +320,15 @@ function core(options: WakuPressOptions = {}): Plugin {
       };
 
       return {
+        // Without Waku there is no adapter to set Vite's BASE_URL.
+        base: config.server?.middlewareMode ? options.basePath : undefined,
         environments: isOnWorkers(options) ? { rsc: worker, ssr: worker } : undefined,
         define: {
           // baked into the bundle: runtime env vars are unreliable across platforms (e.g. Cloudflare Workers)
           "import.meta.env.FUMAPRESS_PLATFORM": JSON.stringify(
             adapter.startsWith("waku/adapters/") ? adapter.slice("waku/adapters/".length) : "",
           ),
+          "import.meta.env.FUMAPRESS_SITE_URL": JSON.stringify(platformUrl()),
         },
         resolve: {
           // React and packages with React contexts must resolve to a single copy, e.g. pnpm can otherwise
@@ -408,3 +413,10 @@ const adapter = router.patchAdapter(_adapter);
 
 export default adapter(pages, { middlewareFns });
 `;
+
+/** the production URL of the site on Vercel and Netlify, other platforms expose none */
+function platformUrl(): string {
+  const { VERCEL_PROJECT_PRODUCTION_URL, NETLIFY, URL } = process.env;
+  if (VERCEL_PROJECT_PRODUCTION_URL) return `https://${VERCEL_PROJECT_PRODUCTION_URL}`;
+  return (NETLIFY && URL) || "";
+}

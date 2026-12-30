@@ -55,4 +55,6 @@ function ChatLayoutProps({ children }: { children: ReactNode }) {
 
 function renderPart(part: ChatUIMessage["parts"][number], live: boolean) {
   if (part.type === "tool-search") return <AIChatSearch part={part} live={live} />;
+  if (part.type === "tool-search_docs")
+    return <AIChatSearch part={{ state: part.state, input: part.input }} live={live} />;
 }

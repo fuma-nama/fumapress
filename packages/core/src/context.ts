@@ -1,7 +1,7 @@
 import type { PageBody, PluginContext, PluginLoaderOptions } from "fumadocs-core/framework/plugin";
 import type { I18nConfig, SingularTranslationsAPI, TranslationsAPI } from "fumadocs-core/i18n";
 import type { StructuredData } from "fumadocs-core/mdx-plugins/remark-structure";
-import type { _Internal, SourceUnion } from "fumadocs-core/source";
+import type { _Internal, LoaderOutput, SourceUnion } from "fumadocs-core/source";
 import { dynamicLoader, type DynamicLoader } from "fumadocs-core/source/dynamic";
 import type { TOCItemType } from "fumadocs-core/toc";
 import {
@@ -638,4 +638,27 @@ export async function createPressContext(
 
   for (const plugin of plugins) await plugin.configure?.call(ctx);
   return ctx;
+}
+
+/**
+ * A snapshot of the site's content for tools outside of a runtime, each call loads all of it again. Runs the site's plugins
+ * and explicit preset, without the runtime's defaults. The plugin signal aborts once the snapshot is ready or loading fails.
+ */
+export async function loadContent(
+  press: Press<any, any>,
+  urls: Pick<PressRuntime, "base" | "baseUrl">,
+): Promise<LoaderOutput> {
+  const controller = new AbortController();
+  try {
+    const ctx = await createPressContext(press, {
+      ...urls,
+      preset: () => [],
+      defaults: [],
+      signal: controller.signal,
+      isClientReference: () => false,
+    });
+    return await ctx.getLoader();
+  } finally {
+    controller.abort();
+  }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@fumapress/astro",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Fumapress on Astro",
   "keywords": [
     "Astro",
@@ -24,6 +24,7 @@
     ".": "./dist/index.js",
     "./client": "./dist/client.js",
     "./config": "./dist/config.js",
+    "./factory": "./dist/factory.js",
     "./plugins/content-source": "./dist/plugins/content-source.js",
     "./plugins/flexsearch": "./dist/plugins/flexsearch.js",
     "./plugins/link-validation": "./dist/plugins/link-validation.js",
