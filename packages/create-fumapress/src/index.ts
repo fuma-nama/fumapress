@@ -309,9 +309,9 @@ export default defineConfig({
 import { toFumadocsSource } from "@fumadocs/astro/source";
 import { createPress } from "@fumapress/astro/config";
 
-export default createPress(
-  toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
-).config({
+export default createPress({
+  docs: toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
+}).config({
   site: {
     name: ${JSON.stringify(name)},
   },
@@ -366,7 +366,7 @@ const docs = defineDocs({
   },
 });
 
-export default createPress(docs.toFumadocsSource()).config({
+export default createPress({ docs: docs.toFumadocsSource() }).config({
   site: {
     name: ${JSON.stringify(name)},
     // the URL where your site is deployed, needed for SEO features like sitemap:

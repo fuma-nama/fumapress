@@ -47,10 +47,11 @@ A navbar without a sidebar, for landing and [custom pages](./custom-pages.mdx#la
 
 ### Switching the Layout
 
-Pass the name of a docs layout to `renderDefault()`. This example renders the `docs` source with the Notebook Layout:
+Give your content source a key, like `docs`, then pass the name of a docs layout to `renderDefault()` for that key:
 
 ```tsx title="press.config.tsx"
-export default app.config({
+// [!code word:docs]
+export default createPress({ docs: content }).config({
   ui: {
     renderPage(props) {
       if (props.type === "docs") return props.renderDefault({ layout: "notebook" });
