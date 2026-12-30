@@ -232,11 +232,7 @@ import { createFactory } from "@fumadocs/factory/cloud";
 
 const factory = createFactory();
 
-export default createPress(content).plugins(
-  aiPlugin({
-    chat: (docs) => factory.chat({ knowledge: { docs } }),
-  }),
-);
+export default createPress(content).plugins(aiPlugin({ chat: factory.chat }));
 ```
 
 ### Add the Styles [step]
@@ -271,6 +267,8 @@ aiPlugin({
 
 ### System Prompt
 
+`systemPrompt` replaces the instructions for your model:
+
 ```tsx title="press.config.tsx"
 aiPlugin({
   model: "openai/gpt-5",
@@ -278,18 +276,31 @@ aiPlugin({
 });
 ```
 
-### Custom Backend
-
-To answer with your own backend, return a route handler for [`useChat()`](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot) from `chat`. It receives `docs`, which can `search` your pages and `read` one:
+For Factory Cloud, add yours with [its options](https://factory.fumadocs.dev/docs/ai-chat#customizing-answers):
 
 ```tsx title="press.config.tsx"
 aiPlugin({
-  chat: (docs) => async (request) => {
-    const { messages } = await request.json();
-    return answer(messages, { search: docs.search, read: docs.read });
+  chat: ({ source }) => factory.chat({ source, instructions: "The product is Acme." }),
+});
+```
+
+### Custom Backend
+
+`chat` creates the route handler for [`useChat()`](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot). It receives `source`, the pages of your site:
+
+```tsx title="press.config.tsx"
+aiPlugin({
+  chat({ source }) {
+    return async (request) => {
+      const { messages } = await request.json();
+      const { getPages } = await source();
+      return answer(messages, await getPages());
+    };
   },
 });
 ```
+
+`source` returns the same object until your pages change, so you can keep a search index for it.
 
 ### Custom Layout
 

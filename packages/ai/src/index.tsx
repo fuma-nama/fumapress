@@ -4,8 +4,7 @@ export {
   type AIModelOptions,
   type AIOptions,
   type ChatUIMessage,
-  type DocsKnowledge,
   type SearchTool,
 } from "./chat";
 export { mcpPlugin, type McpOptions } from "./mcp";
-export type { PageDocument, SearchOptions } from "./search";
+export type { ChatPage, ChatSource, PageDocument, SearchOptions } from "./search";

@@ -80,7 +80,7 @@ createPress(content).config({
 
 <show when={props.framework === "waku"}>
 
-Set the URL of your deployed site, with its base path if there is one. Without it, canonical links, the sitemap, RSS and Open Graph images fall back to relative URLs.
+Set the URL of your deployed site, with its base path if there is one. On Vercel and Netlify, it defaults to the production URL of your project. Without a URL, canonical links, the sitemap, RSS and Open Graph images are relative.
 
 ```tsx title="press.config.tsx"
 createPress(content).config({

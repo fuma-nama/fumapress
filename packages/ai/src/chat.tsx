@@ -10,7 +10,7 @@ import {
   type UIMessage,
 } from "ai";
 import type { AppShape, Awaitable, Plugin } from "@fumapress/core";
-import { createSearch, type PageDocument, type SearchOptions } from "./search";
+import { type ChatSource, createSearch, type PageDocument, type SearchOptions } from "./search";
 import z from "zod";
 import { aiTranslations } from "./i18n";
 
@@ -28,7 +28,11 @@ function isChatMessage({ role, parts }: ChatUIMessage): boolean {
 export type ChatUIMessage = UIMessage<
   never,
   { client: AIChatClientData & { locale: string | null } },
-  { search: InferUITool<SearchTool> }
+  {
+    search: InferUITool<SearchTool>;
+    // of `chat`, like the one of Factory Cloud
+    search_docs: { input: { query: string }; output: string };
+  }
 >;
 
 interface SharedOptions<C extends AppShape> extends SearchOptions<C> {
@@ -45,19 +49,9 @@ export interface AIModelOptions<C extends AppShape = AppShape> extends SharedOpt
   chat?: undefined;
 }
 
-/** the pages of the site, for a chat that calls the tools itself */
-export interface DocsKnowledge {
-  description: string;
-  search: (input: {
-    query: string;
-  }) => Promise<Pick<PageDocument, "url" | "title" | "description">[]>;
-  /** the text of the page at a URL from `search` */
-  read: (url: string) => Promise<string | undefined>;
-}
-
 export interface AIChatOptions<C extends AppShape = AppShape> extends SharedOptions<C> {
-  /** answers the requests of `useChat()` instead of a `model`, like the chat of Fumadocs Factory */
-  chat: (docs: DocsKnowledge) => (request: Request) => Awaitable<Response>;
+  /** creates the route handler for `useChat()` that answers from the pages of the site, like `factory.chat` of Factory Cloud */
+  chat: (options: { source: ChatSource }) => (request: Request) => Awaitable<Response>;
 }
 
 export type AIOptions<C extends AppShape = AppShape> = AIModelOptions<C> | AIChatOptions<C>;
@@ -86,29 +80,13 @@ export function aiPlugin<C extends AppShape = AppShape>(
     },
     routes({ createApi }) {
       const { beforeRequest } = options;
-      const searchServer = createSearch(options, this);
-
-      if (options.chat) {
-        const answer = options.chat({
-          description: "The pages of these docs, read one with its URL.",
-          async search({ query }) {
-            const results = await searchServer.execute(query, 10);
-            return results.map(({ doc: { url, title, description } }) => ({
-              url,
-              title,
-              description,
-            }));
-          },
-          read: searchServer.read,
-        });
+      const { execute, source } = createSearch(options, this);
+      const serve = (answer: (request: Request) => Awaitable<Response>) =>
         createApi({
           path: "/api/ai",
-          async POST(req) {
-            return (await beforeRequest?.(req)) ?? answer(req);
-          },
+          POST: async (req) => (await beforeRequest?.(req)) ?? answer(req),
         });
-        return;
-      }
+      if (options.chat) return serve(options.chat({ source }));
 
       const {
         model,
@@ -132,55 +110,47 @@ export function aiPlugin<C extends AppShape = AppShape>(
           locale: z.string().nullable(),
         }),
         async execute({ query, limit }, options) {
-          return searchServer.execute(query, limit, options.context.locale);
+          return execute(query, limit, options.context.locale);
         },
       });
 
-      createApi({
-        path: "/api/ai",
-        async POST(req) {
-          if (beforeRequest) {
-            const res = await beforeRequest(req);
-            if (res) return res;
-          }
+      serve(async (req) => {
+        const { messages } = (await req.json()) as { messages: ChatUIMessage[] };
+        if (!Array.isArray(messages) || !messages.every(isChatMessage))
+          return new Response("invalid messages", { status: 400 });
+        let locale: string | null = null;
 
-          const { messages } = (await req.json()) as { messages: ChatUIMessage[] };
-          if (!Array.isArray(messages) || !messages.every(isChatMessage))
-            return new Response("invalid messages", { status: 400 });
-          let locale: string | null = null;
-
-          const result = streamText({
-            model,
-            stopWhen: stepCountIs(5),
+        const result = streamText({
+          model,
+          stopWhen: stepCountIs(5),
+          tools: {
+            search: searchTool,
+          },
+          system: systemPrompt,
+          messages: await convertToModelMessages<ChatUIMessage>(messages, {
             tools: {
               search: searchTool,
             },
-            system: systemPrompt,
-            messages: await convertToModelMessages<ChatUIMessage>(messages, {
-              tools: {
-                search: searchTool,
-              },
-              convertDataPart(part) {
-                if (part.type === "data-client") {
-                  locale = part.data.locale;
+            convertDataPart(part) {
+              if (part.type === "data-client") {
+                locale = part.data.locale;
 
-                  return {
-                    type: "text",
-                    text: `[Client Context: ${JSON.stringify(part.data)}]`,
-                  };
-                }
-              },
-            }),
-            toolsContext: {
-              search: {
-                locale,
-              },
+                return {
+                  type: "text",
+                  text: `[Client Context: ${JSON.stringify(part.data)}]`,
+                };
+              }
             },
-            toolChoice: "auto",
-          });
+          }),
+          toolsContext: {
+            search: {
+              locale,
+            },
+          },
+          toolChoice: "auto",
+        });
 
-          return result.toUIMessageStreamResponse();
-        },
+        return result.toUIMessageStreamResponse();
       });
     },
   };
