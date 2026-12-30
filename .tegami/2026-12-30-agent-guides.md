@@ -1,8 +1,8 @@
 ---
 packages:
-  "npm:fumapress": minor
-  "npm:@fumapress/astro": minor
-  "npm:@fumapress/core": minor
+  "npm:fumapress": patch
+  "npm:@fumapress/astro": patch
+  "npm:@fumapress/core": patch
   "npm:create-fumapress": patch
 ---
 
