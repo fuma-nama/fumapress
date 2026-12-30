@@ -19,6 +19,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.mjs",
+    "./agent": "./dist/agent/index.mjs",
     "./page-tree": "./dist/page-tree.mjs",
     "./plugins/flexsearch": "./dist/plugins/flexsearch.mjs",
     "./plugins/link-validation": "./dist/plugins/link-validation.mjs",
@@ -47,6 +48,7 @@
     "xml-js": "^1.6.11"
   },
   "devDependencies": {
+    "@fumadocs/cli": "^1.12.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "flexsearch": "^0.8.212",
@@ -80,5 +82,8 @@
     "takumi-js": {
       "optional": true
     }
+  },
+  "inlinedDependencies": {
+    "@fumadocs/cli": "1.12.2"
   }
 }

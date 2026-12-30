@@ -6,6 +6,7 @@ import process from "node:process";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { getAgentGuide } from "@fumapress/core/agent";
 import * as vite from "vite";
 import {
   unstable_combinedPlugins as combinedPlugins,
@@ -55,6 +56,8 @@ async function run() {
     process.exit(0);
   } else if (cmd === "start") {
     await runStart();
+  } else if (cmd === "agent") {
+    console.log(await getAgentGuide("waku", positionals[1]));
   } else {
     if (cmd) {
       console.error("Unknown command:", cmd);
@@ -71,6 +74,7 @@ Commands:
   dev         Start the development server
   build       Build the application for production
   start       Start the production server
+  agent       Print a guide for AI agents to build the site (plan, write, design, features)
 
 Options:
   -h, --host <host>    [dev/start] Host to listen on

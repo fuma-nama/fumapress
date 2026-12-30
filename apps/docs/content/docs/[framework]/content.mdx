@@ -307,6 +307,36 @@ createPress(content).plugins(
 
 </show>
 
+## Type Tables and Twoslash
+
+[Auto Type Table](https://fumadocs.dev/docs/markdown/typescript) generates the table of a TypeScript type from your code. [Twoslash](https://fumadocs.dev/docs/markdown/twoslash) type-checks your code samples, and shows their types on hover.
+
+### Setup
+
+<show when={props.framework === "waku"}>
+
+<include>../../../../../packages/core/src/agent/typescript.waku.md</include>
+
+</show>
+
+<show when={props.framework === "astro"}>
+
+<include>../../../../../packages/core/src/agent/typescript.astro.md</include>
+
+</show>
+
+### Usage
+
+The `path` of a type is relative to the page, and `twoslash` turns on the types of a code block:
+
+````mdx title="content/client.mdx"
+<auto-type-table path="./types.ts" name="ClientOptions" />
+
+```ts twoslash
+const retries = 3;
+```
+````
+
 ## Images and Files
 
 Files in `public/` are copied to the build as they are. `public/screenshot.png` is available at `/screenshot.png`. For a favicon, reference it from [`head`](./configuration.mdx#head-tags).

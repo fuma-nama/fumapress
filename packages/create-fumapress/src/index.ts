@@ -261,8 +261,8 @@ npm run dev
 `,
     "AGENTS.md": getAgentInstructions(framework),
     "content/index.mdx": `---
-title: My Page
-description: Hello World
+title: Hello World
+description: Your first page
 ---
 
 ## Overview
@@ -416,7 +416,15 @@ function getAgentInstructions(framework: Framework) {
 
   return `# Fumapress
 
-This site is built with [Fumapress](https://press.fumadocs.dev) on ${label}. The APIs and conventions of Fumapress may differ from your training data, so check its docs for the task at hand:
+This site is built with [Fumapress](https://press.fumadocs.dev) on ${label}. The APIs and conventions of Fumapress may differ from your training data, so read them first.
+
+To build the site, plan or write its pages, or change its design, run this command. It prints the guide of each part, and hints on the mistakes in the site:
+
+\`\`\`sh
+npx fumapress agent
+\`\`\`
+
+The docs have the details:
 
 - Writing pages and organizing the sidebar: ${docs}/content.md
 - Loading pages from other content sources: ${docs}/content-sources.md
