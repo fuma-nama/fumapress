@@ -10,6 +10,28 @@ export const frontmatter = {
 
 Fumapress turns your Markdown files into a complete docs site on <show when={props.framework === "waku"}>[Waku](https://waku.gg)</show><show when={props.framework === "astro"}>[Astro](https://astro.build)</show>. It is built on [Fumadocs](https://fumadocs.dev) and comes with layouts, search, SEO files and plugins. <show when={props.framework === "waku"}>Custom pages and layouts are React Server Components.</show><show when={props.framework === "astro"}>Your content is stored in Astro content collections, and Astro handles routing, builds and deployment.</show>
 
+## Setting Up with AI Agents
+
+Let your AI agent create the site and write the docs of your product. Ask it something like:
+
+<show when={props.framework === "waku"}>
+
+```text
+Set up docs for this project with `npx fumapress agent`
+```
+
+</show>
+
+<show when={props.framework === "astro"}>
+
+```text
+Set up docs for this project on Astro with `npx fumapress agent`
+```
+
+</show>
+
+The command prints a guide for your agent, and works in an empty folder or a project of any kind. To set up the site yourself, follow the steps below.
+
 ## Creating a Site
 
 <show when={props.framework === "astro"}>
@@ -97,7 +119,7 @@ Set the name in `press.config.tsx`. It shows in the navbar and page metadata.
 <show when={props.framework === "waku"}>
 
 ```tsx title="press.config.tsx"
-export default createPress(docs.toFumadocsSource()).config({
+export default createPress({ docs: docs.toFumadocsSource() }).config({
   site: {
     name: "My Docs", // [!code highlight]
   },
@@ -109,9 +131,9 @@ export default createPress(docs.toFumadocsSource()).config({
 <show when={props.framework === "astro"}>
 
 ```tsx title="press.config.tsx"
-export default createPress(
-  toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
-).config({
+export default createPress({
+  docs: toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
+}).config({
   site: {
     name: "My Docs", // [!code highlight]
   },

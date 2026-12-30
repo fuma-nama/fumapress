@@ -1,6 +1,6 @@
 {
   "name": "@fumapress/core",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "The framework-agnostic core of Fumapress: the engine, site config and plugins",
   "keywords": [
     "Docs",
@@ -19,6 +19,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.mjs",
+    "./agent": "./dist/agent.mjs",
     "./page-tree": "./dist/page-tree.mjs",
     "./plugins/flexsearch": "./dist/plugins/flexsearch.mjs",
     "./plugins/link-validation": "./dist/plugins/link-validation.mjs",

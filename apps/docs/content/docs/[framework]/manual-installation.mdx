@@ -73,7 +73,7 @@ const docs = defineDocs({
   },
 });
 
-export default createPress(docs.toFumadocsSource()).config({
+export default createPress({ docs: docs.toFumadocsSource() }).config({
   site: {
     name: "My Docs",
     // the URL of your deployed site, for the sitemap and other full URLs
@@ -143,9 +143,9 @@ import { getCollection } from "astro:content";
 import { toFumadocsSource } from "@fumadocs/astro/source";
 import { createPress } from "@fumapress/astro/config";
 
-export default createPress(
-  toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
-).config({
+export default createPress({
+  docs: toFumadocsSource(await getCollection("docs"), await getCollection("meta")),
+}).config({
   site: {
     name: "My Docs",
   },
